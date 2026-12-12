@@ -50,6 +50,14 @@ def import_ses(board, path):
 
     layer_id = {board.GetLayerName(l): l for l in board.GetEnabledLayers().CuStack()}
     stats = {'tracks': 0, 'vias': 0}
+    # Kilitli (ör. BGA çıkışı) öğeler kartta kalır; SES'teki kopyaları atlanır.
+    fixed_vias = {(t.GetPosition().x, t.GetPosition().y) for t in board.Tracks()
+                  if t.GetClass() == 'PCB_VIA'}
+    fixed_segs = set()
+    for t in board.Tracks():
+        if t.GetClass() != 'PCB_VIA':
+            a, b = (t.GetStart().x, t.GetStart().y), (t.GetEnd().x, t.GetEnd().y)
+            fixed_segs |= {(t.GetLayer(), a, b), (t.GetLayer(), b, a)}
     for net in find(find(routes, 'network_out')[0], 'net'):
         ni = board.FindNet(net[1])
         if ni is None:
@@ -60,14 +68,19 @@ def import_ses(board, path):
             xy = p[3:]
             pts = [pt(xy[i], xy[i + 1]) for i in range(0, len(xy), 2)]
             for a, b in zip(pts, pts[1:]):
+                if (layer, (a.x, a.y), (b.x, b.y)) in fixed_segs:
+                    continue
                 t = pcbnew.PCB_TRACK(board)
                 t.SetStart(a); t.SetEnd(b); t.SetWidth(width)
                 t.SetLayer(layer); t.SetNet(ni)
                 board.Add(t); stats['tracks'] += 1
         for v in find(net, 'via'):
             m = re.match(r'Via\[0-5\]_(\d+):(\d+)_um', v[1])
+            pos = pt(v[2], v[3])
+            if (pos.x, pos.y) in fixed_vias:
+                continue
             via = pcbnew.PCB_VIA(board)
-            via.SetPosition(pt(v[2], v[3]))
+            via.SetPosition(pos)
             via.SetWidth(int(m.group(1)) * 1000)
             via.SetDrill(int(m.group(2)) * 1000)
             via.SetViaType(pcbnew.VIATYPE_THROUGH)
@@ -216,7 +229,7 @@ def main(ses):
     # Remove() sonrası Zones()/Tracks() vektör sarmalayıcıları bozuluyor.
     old_zones = [z for z in board.Zones()
                  if z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu) and not z.GetIsRuleArea()]
-    old_tracks = list(board.Tracks())
+    old_tracks = [t for t in board.Tracks() if not t.IsLocked()]   # kilitliler kalır
     for item in old_zones + old_tracks:
         board.Remove(item)
     st = import_ses(board, ses)
