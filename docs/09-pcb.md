@@ -90,7 +90,40 @@ Renkler: kırmızı F.Cu, turkuaz In2, turuncu In3, mavi B.Cu.
 
 ### Sonuç
 
-__ROUTING_RESULT__
+| | Değer |
+|---|---|
+| Yol parçası | 3666 |
+| Sinyal viası | 462 (118'i BGA çıkışı) |
+| GND dikiş viası | 696 |
+| Bağlanmamış uç | **68** (35 ağda) |
+| Bakır aralığı / kısa devre hatası | **0** |
+
+**Kart henüz üretime hazır değildir.** 68 uç elle tamamlanmalıdır. Bunların
+çoğu FMU BGA'sının (U1) çevresindedir. Çalıştırılan denemeler:
+
+| Deneme | Süre | Bağlanmamış |
+|---|---|---|
+| 4 geçiş | 13 dk | 111 |
+| 8 geçiş | 30 dk | 92 |
+| 15 geçiş | > 50 dk | sonuç yok (zaman sınırı) |
+| BGA çıkışı + 10 geçiş | 27 dk | **68** |
+| Mevcut yollar üzerine 20 geçişlik tamamlama | > 40 dk | sonuç yok (zaman sınırı) |
+
+Eksik bağlantıların olduğu ağlar:
+
++3V3_FMU, GND, VDD_BRICK1, VDD_BRICK2, VDD_BRICK_nVALID, nVDD_5V_HIPOWER_EN,
+nVDD_5V_PERIPH_EN, PHY_PWR_nEN, CAN1_RXD, CAN2_TXD, ETH_RMII_CRS_DV,
+ETH_RMII_RXD1, ETH_RMII_TXD0, ETH_RMII_TX_EN, SD_CLK, SD_D0-D2, FRAM_CS,
+FRAM_MOSI, IMU3_MISO, EXT_SPI_DRDY, I2C2_SDA, I2C3_SCL, I2C4_SDA, GPS1_RX,
+GPS1_TX, TELEM1_RX, TELEM2_CTS, SER6_RX, ADC_SPARE, HW_REV_SENS, HW_VER_SENS,
+BUZZER, LED_BLUE.
+
+KiCad'de **Denetle → Tasarım Kuralları Denetleyicisi** bunları "bağlanmamış"
+olarak gösterir; ratsnest çizgileriyle yerleri görünür. Elle tamamlamak için
+en etkili yol şudur: U1'in sıkışık çevresindeki bazı bileşenleri (dekuplaj
+dışındaki dirençler) 2–3 mm uzaklaştırın ve yolları iç katmanlardan (In2/In3)
+çekin. Alternatif olarak kartı 8 katmana çıkarıp (bölüm 6.2) yol çizimini
+yeniden çalıştırabilirsiniz.
 
 ### Üretimden önce elle yapılması gerekenler
 
@@ -110,7 +143,12 @@ kurallarını uygulamaz. Bu hatlar KiCad'de elle yeniden çizilmelidir:
 
 | Tür | Adet | Not |
 |---|---|---|
-__DRC_TABLE__
+| Bağlanmamış uç | 68 | Yukarıya bakın, elle tamamlanacak |
+| Delik aralığı | 4 | USB-C (J2) kütüphane ayak izinin kendi içinde: 0,194 mm < 0,2 mm. Üreticiler genelde kabul eder |
+| Zayıf termal bağlantı | 22 | GND dökümünde bazı pedlerde 1 kol. Uyarıdır |
+| Serigraf çakışması / bakır üstü serigraf / kenar | 93 / 64 / 2 | Kozmetik; referans yazıları elle taşınabilir |
+| Yazı yüksekliği, kütüphane ayak izi farkı | 199 / 199 | KiCad 7 kütüphanesiyle sürüm farkı uyarıları, elektriksel değil |
+| Asılı via | 7 | Bağlanmamış BGA çıkış viaları; yollar tamamlanınca kalkar |
 
 ## 9.7 Üretim dosyaları
 

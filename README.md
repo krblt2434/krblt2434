@@ -74,7 +74,11 @@ python3 tools/gen_pinmap.py        # hwdef değişince pin haritası dokümanın
 | ArduPilot hwdef (uygulama + bootloader) | ✅ ArduPilot hwdef işlemcisiyle doğrulandı |
 | Pin haritası, güç ağacı, BOM | ✅ Tamamlandı |
 | Şematik (KiCad 7, 6 sayfa, 308 bileşen) | ✅ Üretildi ve elektriksel denetimden geçti; [doğrulama listesi](docs/08-sematik.md#84-üretim-öncesi-doğrulama-listesi) açık |
-| PCB yerleşimi | ⏳ Sıradaki adım |
+| PCB yerleşimi (116×86 mm, 6 katman) | ✅ [docs/09-pcb.md](docs/09-pcb.md) |
+| PCB yol çizimi | 🟡 Otomatik çizildi; 68 uç ve SI hatları (USB, CAN, RMII) elle tamamlanacak |
+| Üretim dosyaları (Gerber, delik, dizgi) | 🟡 Üretildi; yol çizimi tamamlanınca yeniden alınmalı |
+| 3D görünüm | ✅ [hardware/3d/](hardware/3d/) |
+| Varsayılan ArduPilot yazılımı | ✅ Copter/Plane/Rover/Sub + bootloader, [docs/10-firmware.md](docs/10-firmware.md) |
 | Prototip ve test | ⏳ |
 
 > **Not:** `APJ_BOARD_ID 7300` yerel geliştirme içindir. Resmi ArduPilot dağıtımı için ArduPilot geliştiricilerinden bir kart kimliği alınmalıdır.
