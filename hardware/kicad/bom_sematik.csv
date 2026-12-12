@@ -1,5 +1,5 @@
 Adet,Deger,Footprint,Sembol,Referanslar
-1,CMT-8530S-SMT,Buzzer_Beeper:Buzzer_CUI_CMT-8504-100-SMT,Device:Buzzer,BZ1
+1,CMT-8530S-SMT,Buzzer_Beeper:MagneticBuzzer_CUI_CMT-8504-100-SMT,Device:Buzzer,BZ1
 45,100n,Capacitor_SMD:C_0402_1005Metric,Device:C,C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C19 C23 C24 C25 C26 C28 C29 C31 C32 C34 C36 C37 C39 C40 C46 C51 C54 C72 C73 C74 C75 C81 C82 C83 C84 C85 C92 C94 C95 C97 C98 C100
 5,4.7u,Capacitor_SMD:C_0603_1608Metric,Device:C,C14 C15 C66 C76 C86
 6,2.2u,Capacitor_SMD:C_0603_1608Metric,Device:C,C16 C17 C58 C60 C62 C64
@@ -47,7 +47,7 @@ Adet,Deger,Footprint,Sembol,Referanslar
 1,IO PWM sinyal/GND,Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical,Connector_Generic:Conn_02x08_Top_Bottom,J20
 1,IO PWM servo rayı,Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical,Connector_Generic:Conn_01x08,J21
 1,RC IN,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J22
-1,DSM,Connector_JST:JST_ZH_S3B-ZR-SM4A-TF_1x03-1MP_P1.50mm_Horizontal,Connector_Generic:Conn_01x03,J23
+1,DSM,Connector_JST:JST_GH_SM03B-GHS-TB_1x03-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x03,J23
 1,DEBUG,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J24
 1,CAN1_TERM,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,Jumper:SolderJumper_2_Open,JP1
 1,CAN2_TERM,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,Jumper:SolderJumper_2_Open,JP2
@@ -87,9 +87,9 @@ Adet,Deger,Footprint,Sembol,Referanslar
 1,FM25V02A-DGTR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,tulpar:FM25V02A,U2
 1,ICM-45686,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,tulpar:ICM-45686,U3
 1,ICM-42688-P,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,tulpar:ICM-42688-P,U4
-1,BMI088,Package_LGA:Bosch_LGA-16_3x4.5mm_P0.5mm,tulpar:BMI088,U5
-1,ICP-20100,Package_LGA:LGA-10_2x2mm_P0.5mm,tulpar:ICP-20100,U6
-1,BMP581,Package_LGA:Bosch_LGA-10_2x2mm_P0.5mm,tulpar:BMP581,U7
+1,BMI088,tulpar:Bosch_LGA-16_3x4.5mm_P0.5mm,tulpar:BMI088,U5
+1,ICP-20100,tulpar:LGA-10_2x2mm_P0.5mm,tulpar:ICP-20100,U6
+1,BMP581,tulpar:LGA-10_2x2mm_P0.5mm,tulpar:BMP581,U7
 1,RM3100,tulpar:PNI_RM3100_Module,tulpar:RM3100_MODULE,U8
 1,ATECC608B-SSHDA,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Security:ATECC608B-SSHDA,U9
 1,LTC4417IUF,Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm,Power_Management:LTC4417IUF,U10

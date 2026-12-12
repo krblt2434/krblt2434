@@ -3,3 +3,6 @@ __pycache__/
 *-bak
 *.kicad_prl
 fp-info-cache
+/build/
+*.kicad_pcb-bak
+*.step

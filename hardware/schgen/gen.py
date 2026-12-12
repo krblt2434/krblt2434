@@ -556,14 +556,14 @@ s.add(ref('D'), 'Device:D_TVS', 'SMBJ12A', {'A1': 'GND', 'A2': 'VSERVO'}, footpr
 PWR_FLAG(s, 'VSERVO')
 GH(s, 'RC IN', ['+5V_PERIPH', 'RC_IN', 'RSSI_IN', 'GND'])
 s.add(ref('J'), 'Connector_Generic:Conn_01x03', 'DSM', {'#1': '+3V3_DSM', '#2': 'DSM_DATA', '#3': 'GND'},
-      footprint='Connector_JST:JST_ZH_S3B-ZR-SM4A-TF_1x03-1MP_P1.50mm_Horizontal')
+      footprint='Connector_JST:JST_GH_SM03B-GHS-TB_1x03-1MP_P1.25mm_Horizontal')
 ESD4(s, ['RC_IN', 'RSSI_IN', 'DSM_DATA'])
 GH(s, 'DEBUG', ['+3V3_FMU', 'DEBUG_TX', 'DEBUG_RX', 'FMU_SWDIO', 'FMU_SWCLK', 'GND'])
 TP(s, 'FMU_NRST')
 # kart üstü buzzer
 s.add(ref('Q'), 'Transistor_FET:AO3400A', 'AO3400A', {'G': 'BUZZER', 'S': 'GND', 'D': 'BUZZER_K'})
 s.add(ref('BZ'), 'Device:Buzzer', 'CMT-8530S-SMT', {'+': 'VDD_5V_IN', '-': 'BUZZER_K'},
-      footprint='Buzzer_Beeper:Buzzer_CUI_CMT-8504-100-SMT')
+      footprint='Buzzer_Beeper:MagneticBuzzer_CUI_CMT-8504-100-SMT')
 s.add(ref('D'), 'Device:D_Schottky', 'BAT54', {'A': 'BUZZER_K', 'K': 'VDD_5V_IN'},
       footprint='Package_TO_SOT_SMD:SOT-23')
 R(s, '100k', 'BUZZER', 'GND')
@@ -576,6 +576,9 @@ open(os.path.join(OUT, 'tulpar.kicad_sym'), 'w', encoding='utf-8').write(CUSTOM_
 open(os.path.join(OUT, 'sym-lib-table'), 'w').write(
     '(sym_lib_table\n  (lib (name "tulpar")(type "KiCad")(uri "${KIPRJMOD}/tulpar.kicad_sym")(options "")'
     '(descr "TULPAR özel semboller"))\n)\n')
+open(os.path.join(OUT, 'fp-lib-table'), 'w').write(
+    '(fp_lib_table\n  (lib (name "tulpar")(type "KiCad")(uri "${KIPRJMOD}/tulpar.pretty")(options "")'
+    '(descr "TULPAR özel footprintler"))\n)\n')
 if not os.path.exists(os.path.join(OUT, 'tulpar.kicad_pro')):
     json.dump({'meta': {'filename': 'tulpar.kicad_pro', 'version': 1}}, open(os.path.join(OUT, 'tulpar.kicad_pro'), 'w'),
               indent=2)

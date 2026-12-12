@@ -54,7 +54,7 @@
   (symbol "BMI088" (in_bom yes) (on_board yes)
     (property "Reference" "U" (at 0 13.97 0) (effects (font (size 1.27 1.27))))
     (property "Value" "BMI088" (at 0 -13.97 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_LGA:Bosch_LGA-16_3x4.5mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "tulpar:Bosch_LGA-16_3x4.5mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_description" "Titreşime dayanıklı 6 eksen IMU (ayrı ivme ve jiro kalıbı), LGA-16" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "BMI088_0_1"
@@ -82,7 +82,7 @@
   (symbol "ICP-20100" (in_bom yes) (on_board yes)
     (property "Reference" "U" (at 0 11.43 0) (effects (font (size 1.27 1.27))))
     (property "Value" "ICP-20100" (at 0 -8.89 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_LGA:LGA-10_2x2mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "tulpar:LGA-10_2x2mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_description" "Yüksek hassasiyetli barometre, I2C/SPI, LGA-10 2x2 mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "ICP-20100_0_1"
@@ -104,7 +104,7 @@
   (symbol "BMP581" (in_bom yes) (on_board yes)
     (property "Reference" "U" (at 0 11.43 0) (effects (font (size 1.27 1.27))))
     (property "Value" "BMP581" (at 0 -8.89 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_LGA:Bosch_LGA-10_2x2mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "tulpar:LGA-10_2x2mm_P0.5mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_description" "Barometre, I2C/SPI/I3C, LGA-10 2x2 mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "BMP581_0_1"
