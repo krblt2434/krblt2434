@@ -1,0 +1,108 @@
+Adet,Deger,Footprint,Sembol,Referanslar
+1,CMT-8530S-SMT,Buzzer_Beeper:Buzzer_CUI_CMT-8504-100-SMT,Device:Buzzer,BZ1
+45,100n,Capacitor_SMD:C_0402_1005Metric,Device:C,C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C19 C23 C24 C25 C26 C28 C29 C31 C32 C34 C36 C37 C39 C40 C46 C51 C54 C72 C73 C74 C75 C81 C82 C83 C84 C85 C92 C94 C95 C97 C98 C100
+5,4.7u,Capacitor_SMD:C_0603_1608Metric,Device:C,C14 C15 C66 C76 C86
+6,2.2u,Capacitor_SMD:C_0603_1608Metric,Device:C,C16 C17 C58 C60 C62 C64
+16,1u,Capacitor_SMD:C_0402_1005Metric,Device:C,C18 C27 C30 C33 C35 C38 C50 C55 C57 C59 C61 C63 C68 C77 C87 C89
+4,10n,Capacitor_SMD:C_0402_1005Metric,Device:C,C20 C78 C101 C102
+2,10p,Capacitor_SMD:C_0402_1005Metric,Device:C,C21 C22
+4,10u,Capacitor_SMD:C_0805_2012Metric,Device:C,C41 C42 C43 C56
+6,22u,Capacitor_SMD:C_0805_2012Metric,Device:C,C44 C45 C52 C53 C69 C70
+2,4.7u/100V,Capacitor_SMD:C_1206_3216Metric,Device:C,C47 C48
+1,100n,Capacitor_SMD:C_0603_1608Metric,Device:C,C49
+3,1n,Capacitor_SMD:C_0402_1005Metric,Device:C,C65 C67 C71
+2,12p,Capacitor_SMD:C_0402_1005Metric,Device:C,C79 C80
+1,470n,Capacitor_SMD:C_0402_1005Metric,Device:C,C88
+2,15p,Capacitor_SMD:C_0402_1005Metric,Device:C,C90 C91
+1,1n/2kV,Capacitor_SMD:C_1206_3216Metric,Device:C,C93
+2,4.7n,Capacitor_SMD:C_0402_1005Metric,Device:C,C96 C99
+1,ASMB-MTB1-0A3A2,LED_SMD:LED_Avago_PLCC4_3.2x2.8mm_CW,Device:LED_RABG,D1
+1,PMEG3050EP,Diode_SMD:D_SOD-128,Device:D_Schottky,D2
+1,SMBJ6.0A,Diode_SMD:D_SMB,Device:D_TVS,D3
+1,SMBJ58A,Diode_SMD:D_SMB,Device:D_TVS,D4
+1,Amber,LED_SMD:LED_0603_1608Metric,Device:LED,D5
+2,NUP2105L,Package_TO_SOT_SMD:SOT-23,Power_Protection:NUP2105L,D6 D7
+1,SMBJ12A,Diode_SMD:D_SMB,Device:D_TVS,D8
+1,BAT54,Package_TO_SOT_SMD:SOT-23,Device:D_Schottky,D9
+3,BLM15PX121SN1,Inductor_SMD:L_0402_1005Metric,Device:FerriteBead_Small,FB1 FB2 FB3
+1,IO_SWD,Connector_PinHeader_1.27mm:PinHeader_1x05_P1.27mm_Vertical,Connector_Generic:Conn_01x05,J1
+1,USB-C,Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,Connector:USB_C_Receptacle_USB2.0_16P,J2
+1,microSD,Connector_Card:microSD_HC_Hirose_DM3D-SF,Connector:Micro_SD_Card,J3
+1,POWER1,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J4
+1,POWER2,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J5
+1,POWER3 (XT30),Connector_AMASS:AMASS_XT30PW-M_1x02_P2.50mm_Horizontal,Connector_Generic:Conn_01x02,J6
+1,TELEM1,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J7
+1,TELEM2,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J8
+1,TELEM3,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J9
+1,GPS1,Connector_JST:JST_GH_SM10B-GHS-TB_1x10-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x10,J10
+1,GPS2,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J11
+1,I2C,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J12
+1,SERIAL6,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J13
+1,CAN1,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J14
+1,CAN2,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J15
+1,ETH,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J16
+1,ADC,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J17
+1,SPI,Connector_JST:JST_GH_SM07B-GHS-TB_1x07-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x07,J18
+1,FMU PWM,Connector_JST:JST_GH_SM10B-GHS-TB_1x10-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x10,J19
+1,IO PWM sinyal/GND,Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical,Connector_Generic:Conn_02x08_Top_Bottom,J20
+1,IO PWM servo rayı,Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical,Connector_Generic:Conn_01x08,J21
+1,RC IN,Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x04,J22
+1,DSM,Connector_JST:JST_ZH_S3B-ZR-SM4A-TF_1x03-1MP_P1.50mm_Horizontal,Connector_Generic:Conn_01x03,J23
+1,DEBUG,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J24
+1,CAN1_TERM,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,Jumper:SolderJumper_2_Open,JP1
+1,CAN2_TERM,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,Jumper:SolderJumper_2_Open,JP2
+1,22uH 2A,Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm,Device:L,L1
+2,AO3400A,Package_TO_SOT_SMD:SOT-23,Transistor_FET:AO3400A,Q1 Q9
+7,AO3401A,Package_TO_SOT_SMD:SOT-23,Transistor_FET:AO3401A,Q2 Q3 Q4 Q5 Q6 Q7 Q8
+33,10k,Resistor_SMD:R_0402_1005Metric,Device:R,R1 R5 R6 R7 R8 R10 R11 R12 R13 R33 R34 R35 R36 R37 R43 R51 R53 R54 R55 R58 R59 R60 R74 R75 R76 R77 R78 R79 R81 R88 R91 R111 R112
+8,1k,Resistor_SMD:R_0402_1005Metric,Device:R,R2 R3 R4 R56 R61 R62 R63 R110
+1,4.7k,Resistor_SMD:R_0402_1005Metric,Device:R,R9
+8,2.2k,Resistor_SMD:R_0402_1005Metric,Device:R,R14 R15 R16 R17 R106 R107 R108 R109
+1,100,Resistor_SMD:R_0402_1005Metric,Device:R,R18
+14,100k,Resistor_SMD:R_0402_1005Metric,Device:R,R19 R22 R38 R40 R44 R45 R46 R47 R48 R49 R50 R52 R72 R113
+2,33 1W,Resistor_SMD:R_2512_6332Metric,Device:R,R20 R21
+2,20k,Resistor_SMD:R_0402_1005Metric,Device:R,R23 R39
+3,787k,Resistor_SMD:R_0402_1005Metric,Device:R,R24 R27 R30
+3,52.3k,Resistor_SMD:R_0402_1005Metric,Device:R,R25 R28 R31
+3,169k,Resistor_SMD:R_0402_1005Metric,Device:R,R26 R29 R32
+1,23.2k,Resistor_SMD:R_0402_1005Metric,Device:R,R41
+1,200k,Resistor_SMD:R_0402_1005Metric,Device:R,R42
+1,30k,Resistor_SMD:R_0402_1005Metric,Device:R,R57
+11,22,Resistor_SMD:R_0402_1005Metric,Device:R,R64 R65 R66 R67 R68 R69 R70 R71 R96 R97 R100
+1,12.1k,Resistor_SMD:R_0402_1005Metric,Device:R,R73
+1,1.5k,Resistor_SMD:R_0402_1005Metric,Device:R,R80
+4,49.9,Resistor_SMD:R_0402_1005Metric,Device:R,R82 R83 R84 R85
+2,75,Resistor_SMD:R_0402_1005Metric,Device:R,R86 R87
+4,60.4,Resistor_SMD:R_0402_1005Metric,Device:R,R89 R90 R92 R93
+2,5.1k,Resistor_SMD:R_0402_1005Metric,Device:R,R94 R95
+1,22k,Resistor_SMD:R_0402_1005Metric,Device:R,R98
+1,33k,Resistor_SMD:R_0402_1005Metric,Device:R,R99
+5,47k,Resistor_SMD:R_0402_1005Metric,Device:R,R101 R102 R103 R104 R105
+1,HX1188NL,Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm,tulpar:HX1188NL,T1
+1,FMU_BOOT0,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP1
+1,nARMED,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP2
+1,ADC_SPARE,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP3
+1,FMU_NRST,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP4
+1,STM32H753IIK6,Package_BGA:UFBGA-201_10x10mm_Layout15x15_P0.65mm,MCU_ST_STM32H7:STM32H753IIKx,U1
+1,FM25V02A-DGTR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,tulpar:FM25V02A,U2
+1,ICM-45686,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,tulpar:ICM-45686,U3
+1,ICM-42688-P,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,tulpar:ICM-42688-P,U4
+1,BMI088,Package_LGA:Bosch_LGA-16_3x4.5mm_P0.5mm,tulpar:BMI088,U5
+1,ICP-20100,Package_LGA:LGA-10_2x2mm_P0.5mm,tulpar:ICP-20100,U6
+1,BMP581,Package_LGA:Bosch_LGA-10_2x2mm_P0.5mm,tulpar:BMP581,U7
+1,RM3100,tulpar:PNI_RM3100_Module,tulpar:RM3100_MODULE,U8
+1,ATECC608B-SSHDA,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Security:ATECC608B-SSHDA,U9
+1,LTC4417IUF,Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm,Power_Management:LTC4417IUF,U10
+1,LMR36510ADDA,Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,Regulator_Switching:LMR36510ADDA,U11
+1,TLV75733PDBVR,Package_TO_SOT_SMD:SOT-23-5,Regulator_Linear:TLV75733PDBV,U12
+4,TPS7A2033PDBVR,Package_TO_SOT_SMD:SOT-23-5,Regulator_Linear:TLV75733PDBV,U13 U14 U15 U16
+2,TPS22918DBVR,Package_TO_SOT_SMD:SOT-23-6,tulpar:TPS22918,U17 U18
+2,AP22814BW5-7,Package_TO_SOT_SMD:SOT-23-5,Power_Management:AP22814BW5,U19 U20
+1,TPS3808G33DBVR,Package_TO_SOT_SMD:SOT-23-6,Power_Supervisor:TPS3808DBV,U21
+1,STM32F103C8T6,Package_QFP:LQFP-48_7x7mm_P0.5mm,MCU_ST_STM32F1:STM32F103C8Tx,U22
+1,LAN8742AI-CZ,Package_DFN_QFN:VQFN-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm_ThermalVias,Interface_Ethernet:LAN8742A,U23
+2,TCAN1044VDRBRQ1,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Interface_CAN_LIN:TJA1051T-3,U24 U25
+11,TPD4E05U06DQAR,Package_SON:USON-10_2.5x1.0mm_P0.5mm,Power_Protection:TPD4E05U06DQA,U26 U27 U28 U29 U30 U31 U32 U33 U34 U35 U36
+1,16MHz ±10ppm,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,Y1
+1,8MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,Y2
+1,25MHz,Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm,Device:Crystal_GND24,Y3

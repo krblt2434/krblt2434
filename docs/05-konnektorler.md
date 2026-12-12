@@ -17,10 +17,10 @@ Tüm harici konnektörler **JST-GH 1,25 mm** kullanır. Pin sırası Pixhawk Kon
 | CAN2 | 4 | 5V, CAN_H, CAN_L, GND | FDCAN2 | PERIPH |
 | I2C | 4 | 5V, SCL, SDA, GND | I2C3 | PERIPH |
 | ETH | 4 | TX+, TX-, RX+, RX- | LAN8742A | — |
-| ADC | 4 | 5V, ADC_3V3, ADC_6V6, GND | PC3, PC2 | PERIPH |
+| ADC | 6 | 5V, ADC_3V3, ADC_6V6, CAP1, nARMED, GND | PC3, PC2, PE11, PE6 | PERIPH |
 | SPI (genişleme) | 7 | 5V, SCK, MISO, MOSI, CS, DRDY, GND | SPI4 / PH15 | PERIPH |
 | FMU PWM | 10 | 5V(servo), PWM1…8, GND | TIM5/TIM4/TIM12 | servo rayı |
-| IO PWM | 2,54 mm 3×8 | S / + / − (8 kanal) | IO MCU TIM2/3/4 | servo rayı |
+| IO PWM | 2,54 mm 2×8 + 1×8 | sinyal/GND + servo rayı (8 kanal) | IO MCU TIM2/3/4 | servo rayı |
 | RC IN | 4 | 5V, SBUS/PPM, RSSI, GND | IO MCU PA8 / USART3 | PERIPH |
 | DSM | 3 | 3V3 (PH2 ile anahtarlı), DATA, GND | IO MCU USART1 | — |
 | DEBUG | 6 | 3V3, TX, RX, SWDIO, SWCLK, GND | USART3 + SWD | — |

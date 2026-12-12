@@ -27,7 +27,11 @@ Ayrıntılı karşılaştırma için: [docs/01-ozellikler.md](docs/01-ozellikler
 | [docs/05-konnektorler.md](docs/05-konnektorler.md) | Konnektör pinleri, IO MCU |
 | [docs/06-pcb-ve-mekanik.md](docs/06-pcb-ve-mekanik.md) | Katman yapısı, yerleşim kuralları, kasa |
 | [docs/07-test-ve-dogrulama.md](docs/07-test-ve-dogrulama.md) | Test planı |
-| [hardware/bom.csv](hardware/bom.csv) | Malzeme listesi (BOM) |
+| [docs/08-sematik.md](docs/08-sematik.md) | Şematik: sayfalar, denetim, doğrulama listesi |
+| [hardware/tulpar_sematik.pdf](hardware/tulpar_sematik.pdf) | Şematik PDF (7 sayfa) |
+| [hardware/kicad/](hardware/kicad/) | KiCad 7 projesi (`tulpar.kicad_pro`), şematikten BOM |
+| [hardware/schgen/](hardware/schgen/) | Şematik üreteci (`gen.py`) ve denetleyici (`check.py`) |
+| [hardware/bom.csv](hardware/bom.csv) | Özet malzeme listesi (ana parçalar) |
 | [firmware/ardupilot/TulparH7/](firmware/ardupilot/TulparH7/) | ArduPilot `hwdef.dat`, `hwdef-bl.dat`, `defaults.parm` |
 | [tools/](tools/) | Doğrulama ve pin haritası üretme betikleri |
 
@@ -56,8 +60,8 @@ python3 tools/gen_pinmap.py        # hwdef değişince pin haritası dokümanın
 | Gereksinimler ve mimari | ✅ Tamamlandı |
 | ArduPilot hwdef (uygulama + bootloader) | ✅ ArduPilot hwdef işlemcisiyle doğrulandı |
 | Pin haritası, güç ağacı, BOM | ✅ Tamamlandı |
-| Şematik (KiCad) | ⏳ Sıradaki adım |
-| PCB yerleşimi | ⏳ |
+| Şematik (KiCad 7, 6 sayfa, 308 bileşen) | ✅ Üretildi ve elektriksel denetimden geçti; [doğrulama listesi](docs/08-sematik.md#84-üretim-öncesi-doğrulama-listesi) açık |
+| PCB yerleşimi | ⏳ Sıradaki adım |
 | Prototip ve test | ⏳ |
 
 > **Not:** `APJ_BOARD_ID 7300` yerel geliştirme içindir. Resmi ArduPilot dağıtımı için ArduPilot geliştiricilerinden bir kart kimliği alınmalıdır.

@@ -12,18 +12,20 @@ U10,1,ATECC608B-SSHDA,Microchip,"Guvenli eleman (opsiyonel), I2C",Guvenlik
 U11,1,LAN8742AI-CZ,Microchip,"10/100 Ethernet PHY, RMII",Arayuz
 U12,2,TCAN1044VDRBRQ1,Texas Instruments,"CAN FD transceiver, 1.8V IO",Arayuz
 U13,1,LTC4417IUF,Analog Devices,"3 girisli oncelikli ideal-diyot PowerPath",Guc
-U14,1,LMR36015AQRNXRQ1,Texas Instruments,"60V 1.5A senkron buck (POWER3)",Guc
-U15,1,TPS2116DRLR,Texas Instruments,"USB/sistem guc multiplexer",Guc
+U14,1,LMR36510ADDA,Texas Instruments,"65V 1A senkron buck (POWER3)",Guc
+D2,1,PMEG3050EP,Nexperia,"USB VBUS Schottky (en dusuk oncelik)",Guc
 U16,2,INA228AIDGSR,Texas Instruments,"85V 20 bit dijital guc olcer (POWER1/2 modullerinde)",Guc
 U17,1,TLV75733PDBVR,Texas Instruments,"1A LDO, 3V3_FMU",Guc
 U18,4,TPS7A2033PDBVR,Texas Instruments,"300mA dusuk gurultulu LDO, 3V3_SENS1..4",Guc
 U19,1,TPS22918DBVR,Texas Instruments,"Yuk anahtari, 3V3_SD",Guc
-U20,2,TPS2553DBVR,Texas Instruments,"Akim sinirli 5V anahtar (HIPOWER/PERIPH)",Guc
+U20,2,AP22814BW5-7,Diodes Inc,"3A akim sinirli 5V anahtar, aktif-dusuk EN (HIPOWER/PERIPH)",Guc
 U21,1,TPS3808G33DBVR,Texas Instruments,"Reset denetleyici",Guc
 Y1,1,7M-16.000MAAJ-T,TXC,"16 MHz kristal, FMU",Saat
 Y2,1,7M-8.000MAAJ-T,TXC,"8 MHz kristal, IO MCU",Saat
 Y3,1,7M-25.000MAAJ-T,TXC,"25 MHz kristal, Ethernet PHY",Saat
-Q1,1,AO3400A,Alpha & Omega,"N-MOSFET, IMU isitici",Guc
+Q1,2,AO3400A,Alpha & Omega,"N-MOSFET, IMU isitici ve buzzer",Guc
+Q2,7,AO3401A,Alpha & Omega,"P-MOSFET, LTC4417 yol anahtarlari (6) ve PHY guc anahtari (1)",Guc
+T1,1,HX1188NL,Pulse,"10/100 Ethernet manyetik",Arayuz
 R_HTR,2,"33R 1W 2512",Yageo,"Isitici direnci",Pasif
 D1,3,SMBJ6.0A,Littelfuse,"TVS, guc girisleri",Koruma
 D2,1,SMBJ12A,Littelfuse,"TVS, servo rayi",Koruma

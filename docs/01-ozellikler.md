@@ -33,11 +33,11 @@ TULPAR H7, Cube Orange+'ın sunduğu her şeyi karşılayan ve aşağıdaki alan
 | Parametre | Değer |
 |---|---|
 | Güç girişi (POWER1/2/3) | 4,75 – 5,7 V (güç modülünden) |
-| Doğrudan batarya girişi (opsiyonel buck) | 2S – 14S (7 – 60 V) |
+| Doğrudan batarya girişi (POWER3, yedek) | 2S – 14S (7 – 60 V), 5,3 V / 1 A buck |
 | USB girişi | 5 V, yalnızca masa testi |
 | Servo rayı | 0 – 10,5 V (izlenir, karttan beslenmez) |
-| Toplam 5 V çıkış (HIPOWER) | 2,5 A, akım sınırlı, aşırı akım bayrağı |
-| Çevre birimi 5 V (PERIPH) | 1,5 A, akım sınırlı |
+| Toplam 5 V çıkış (HIPOWER) | 3 A, akım sınırlı (AP22814B), aşırı akım bayrağı |
+| Çevre birimi 5 V (PERIPH) | 3 A, akım sınırlı (AP22814B) |
 | Tipik tüketim | ~1,8 W (ısıtıcı kapalı), ~3 W (ısıtıcı açık, -20 °C) |
 | Çalışma sıcaklığı | -40 … +85 °C |
 | Ağırlık (hedef) | Çekirdek 38 g, taşıyıcı ile 95 g |

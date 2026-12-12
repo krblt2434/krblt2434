@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "tulpar")(type "KiCad")(uri "${KIPRJMOD}/tulpar.kicad_sym")(options "")(descr "TULPAR özel semboller"))
+)
