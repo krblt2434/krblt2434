@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TULPAR H7 — 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #16181b; color: #e6e6e6;
+               font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #ui { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap;
+        align-items: center; }
+  #ui h1 { font-size: 15px; font-weight: 600; margin: 0 10px 0 2px; }
+  button { background: #2a2e33; color: #e6e6e6; border: 1px solid #3c4248; border-radius: 6px;
+           padding: 6px 11px; font: inherit; cursor: pointer; }
+  button:hover { background: #343a40; }
+  button[aria-pressed="true"] { background: #2f5d46; border-color: #3f7a5c; }
+  #status { position: absolute; bottom: 12px; left: 12px; color: #9aa1a8; font-size: 12px; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.min.js", "three/addons/": "./lib/addons/" } }
+</script>
+</head>
+<body>
+<div id="ui">
+  <h1>TULPAR H7</h1>
+  <button data-view="iso">İzometrik</button>
+  <button data-view="top">Üst</button>
+  <button data-view="bottom">Alt</button>
+  <button id="parts" aria-pressed="true">Bileşenler</button>
+</div>
+<div id="status">Yükleniyor…</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const status = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x16181b);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x50555c, 2.6));
+const sun = new THREE.DirectionalLight(0xffffff, 3.2);
+sun.position.set(0.08, 0.2, 0.12);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 1.2);
+fill.position.set(-0.1, -0.15, -0.05);
+scene.add(fill);
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.001, 10);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+let parts = [], center = new THREE.Vector3(), radius = 0.1;
+
+function texture(url, flip) {
+  const t = new THREE.TextureLoader().load(url, () => render());
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (flip) { t.center.set(0.5, 0.5); t.rotation = Math.PI; }
+  return t;
+}
+
+function setView(v) {
+  const d = radius * 2.6;
+  const dir = { iso: [0.55, 0.75, 0.85], top: [0, 1, 0.0001], bottom: [0, -1, 0.0001] }[v];
+  camera.position.copy(center).add(new THREE.Vector3(...dir).normalize().multiplyScalar(d));
+  controls.target.copy(center);
+  controls.update();
+  render();
+}
+
+new GLTFLoader().load('tulpar.glb', (gltf) => {
+  const root = gltf.scene;
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  // kart gövdesi = yatay alanı en büyük mesh (STEP'te "tulpar PCB")
+  let board = null, best = 0;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+    if (s.x * s.z > best) { best = s.x * s.z; board = o; }
+  });
+  // gövde birden çok yüz mesh'ine bölünmüş olabilir: ebeveyn grubunun tamamı karttır
+  const body = board.parent && board.parent !== root ? board.parent : board;
+  const inBody = new Set(); body.traverse((o) => inBody.add(o));
+  root.traverse((o) => { if (o.isMesh && !inBody.has(o)) parts.push(o); });
+  const bb = new THREE.Box3().setFromObject(body);
+  const size = bb.getSize(new THREE.Vector3());
+  bb.getCenter(center);
+  radius = Math.max(size.x, size.z) / 2;
+  const geo = new THREE.PlaneGeometry(size.x, size.z);
+  const mk = (url, flip, y, rx) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+      map: texture(url, flip), roughness: 0.55, metalness: 0.05 }));
+    m.rotation.x = rx;
+    m.position.set(center.x, y, center.z);
+    scene.add(m);
+  };
+  mk('top.png', false, bb.max.y + 0.00002, -Math.PI / 2);
+  mk('bottom.png', true, bb.min.y - 0.00002, Math.PI / 2);
+  setView('iso');
+  status.textContent = 'Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yakınlaş';
+  window.__ready = true;
+}, undefined, (e) => { status.textContent = 'Model yüklenemedi: ' + e.message +
+  ' (dosyayı bir yerel sunucu ile açın: python3 -m http.server)'; });
+
+document.querySelectorAll('[data-view]').forEach((b) =>
+  b.addEventListener('click', () => setView(b.dataset.view)));
+document.getElementById('parts').addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on);
+  parts.forEach((p) => { p.visible = on; });
+  render();
+});
+window.setView = setView;
+
+function render() { renderer.render(scene, camera); }
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); render();
+});
+renderer.setAnimationLoop(() => { if (controls.update()) render(); });
+controls.addEventListener('change', render);
+</script>
+</body>
+</html>
