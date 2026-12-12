@@ -89,6 +89,7 @@ def outer_gnd(board):
         z.SetThermalReliefGap(pcbnew.FromMM(0.2))
         z.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.25))
         z.SetAssignedPriority(0)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)   # kopuk bakır adacığı bırakma
         ol = z.Outline(); ol.NewOutline()
         m = pcbnew.FromMM(0.3)
         for x, y in ((bb.GetLeft() + m, bb.GetTop() + m), (bb.GetRight() - m, bb.GetTop() + m),
@@ -97,18 +98,136 @@ def outer_gnd(board):
         board.Add(z)
 
 
+def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
+    """Dış GND dökümlerini iç GND düzlemlerine dikiş vialarıyla bağlar.
+
+    1. geçiş: hem F.Cu hem B.Cu dolgusu içinde kalan, iç sinyal yollarına, vialara,
+       deliklere ve yasak alanlara uzak noktalara düzenli ızgarada via.
+    2. geçiş: hâlâ hiç via içermeyen küçük döküm parçaları için ince ızgarada arama;
+       burada karşı dış katmandaki yol/pedlerden uzaklık ayrıca denetlenir."""
+    gnd = board.FindNet('GND')
+    fills, keepouts = {}, []
+    fp_zones = [z for fp in board.GetFootprints() for z in fp.Zones()]
+    for z in list(board.Zones()) + fp_zones:
+        if z.GetIsRuleArea():
+            if z.GetDoNotAllowVias():
+                keepouts.append(z.Outline())
+        elif z.GetNetname() == 'GND' and z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu):
+            fills[z.GetLayer()] = z.GetFilledPolysList(z.GetLayer())
+    if len(fills) < 2:
+        return 0
+    r = pcbnew.FromMM(via_d / 2)
+    probe = pcbnew.FromMM(via_d / 2 + 0.15)
+    gap = pcbnew.FromMM(0.2)
+    inner, outer = [], {pcbnew.F_Cu: [], pcbnew.B_Cu: []}   # (x1,y1,x2,y2,yarıçap)
+    circles, gnd_vias = [], []
+    for t in board.Tracks():
+        if t.GetClass() == 'PCB_VIA':
+            c = (t.GetPosition().x, t.GetPosition().y, t.GetWidth() // 2)
+            circles.append(c)
+            if t.GetNetname() == 'GND':
+                gnd_vias.append(c)
+            continue
+        seg = (t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y, t.GetWidth() // 2)
+        if t.GetLayer() in outer:
+            if t.GetNetname() != 'GND':
+                outer[t.GetLayer()].append(seg)
+        elif t.GetLayer() in (pcbnew.In2_Cu, pcbnew.In3_Cu):
+            inner.append(seg)
+    for pad in board.GetPads():
+        pos, sz = pad.GetPosition(), pad.GetSize()
+        rad = int(((sz.x / 2) ** 2 + (sz.y / 2) ** 2) ** 0.5)
+        if pad.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH):
+            circles.append((pos.x, pos.y, rad))
+        elif pad.GetNetname() != 'GND':
+            for lid in outer:
+                if pad.IsOnLayer(lid):
+                    outer[lid].append((pos.x, pos.y, pos.x, pos.y, rad))
+
+    def seg_d2(px, py, x1, y1, x2, y2):
+        dx, dy = x2 - x1, y2 - y1
+        L = dx * dx + dy * dy
+        u = 0 if L == 0 else max(0, min(1, ((px - x1) * dx + (py - y1) * dy) / L))
+        qx, qy = x1 + u * dx - px, y1 + u * dy - py
+        return qx * qx + qy * qy
+
+    def far_from(x, y, segs):
+        for x1, y1, x2, y2, w in segs:
+            lim = w + r + gap
+            if min(x1, x2) - lim < x < max(x1, x2) + lim and min(y1, y2) - lim < y < max(y1, y2) + lim \
+                    and seg_d2(x, y, x1, y1, x2, y2) < lim * lim:
+                return False
+        return True
+
+    def clear(x, y):
+        for cx, cy, cr in circles:
+            lim = cr + r + gap
+            if abs(cx - x) < lim and abs(cy - y) < lim and (cx - x) ** 2 + (cy - y) ** 2 < lim * lim:
+                return False
+        if any(k.Contains(p) for k in keepouts for p in probes(x, y, diag=True)):
+            return False
+        return far_from(x, y, inner)
+
+    def probes(x, y, diag=False):
+        pts = [(x, y), (x + probe, y), (x - probe, y), (x, y + probe), (x, y - probe)]
+        if diag:
+            d = int(probe * 0.7072)
+            pts += [(x + d, y + d), (x - d, y + d), (x + d, y - d), (x - d, y - d)]
+        return [pcbnew.VECTOR2I(px, py) for px, py in pts]
+
+    def add(x, y):
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(pcbnew.VECTOR2I(x, y))
+        v.SetWidth(pcbnew.FromMM(via_d)); v.SetDrill(pcbnew.FromMM(via_drill))
+        v.SetNet(gnd)
+        board.Add(v)
+        circles.append((x, y, r)); gnd_vias.append((x, y, r))
+
+    n = 0
+    bb = board.GetBoardEdgesBoundingBox()
+    step = pcbnew.FromMM(pitch_mm)
+    for y in range(bb.GetTop() + step, bb.GetBottom(), step):
+        for x in range(bb.GetLeft() + step, bb.GetRight(), step):
+            pts = probes(x, y)
+            if all(f.Contains(p) for f in fills.values() for p in pts) and clear(x, y):
+                add(x, y); n += 1
+
+    fine = pcbnew.FromMM(0.25)
+    for lid, f in fills.items():
+        other = pcbnew.B_Cu if lid == pcbnew.F_Cu else pcbnew.F_Cu
+        for idx in range(f.OutlineCount()):
+            if any(f.Contains(pcbnew.VECTOR2I(cx, cy), idx) for cx, cy, _ in gnd_vias):
+                continue
+            obb = f.Outline(idx).BBox()
+            done = False
+            for y in range(obb.GetTop(), obb.GetBottom(), fine):
+                for x in range(obb.GetLeft(), obb.GetRight(), fine):
+                    if all(f.Contains(p, idx) for p in probes(x, y)) and clear(x, y) \
+                            and far_from(x, y, outer[other]):
+                        add(x, y); n += 1; done = True
+                        break
+                if done:
+                    break
+    return n
+
 def main(ses):
     board = pcbnew.LoadBoard(PCB)
-    for t in list(board.GetTracks()):            # yeniden çalıştırılabilir olsun
-        board.Remove(t)
-    for z in list(board.Zones()):
-        if z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu) and not z.GetIsRuleArea():
-            board.Remove(z)
+    # yeniden çalıştırılabilir olsun. Listeler silmeden önce alınmalı: KiCad 7'de
+    # Remove() sonrası Zones()/Tracks() vektör sarmalayıcıları bozuluyor.
+    old_zones = [z for z in board.Zones()
+                 if z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu) and not z.GetIsRuleArea()]
+    old_tracks = list(board.Tracks())
+    for item in old_zones + old_tracks:
+        board.Remove(item)
     st = import_ses(board, ses)
     outer_gnd(board)
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    n_stitch = stitch_gnd(board)
     board.BuildConnectivity()
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    board.BuildConnectivity()
+    print(f"{n_stitch} GND dikiş viası eklendi")
     board.Save(PCB)
     unrouted = board.GetConnectivity().GetUnconnectedCount(False)
     pcbnew.WriteDRCReport(board, REPORT, pcbnew.EDA_UNITS_MILLIMETRES, True)
