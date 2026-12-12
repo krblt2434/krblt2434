@@ -28,14 +28,27 @@ Ayrıntılı karşılaştırma için: [docs/01-ozellikler.md](docs/01-ozellikler
 | [docs/06-pcb-ve-mekanik.md](docs/06-pcb-ve-mekanik.md) | Katman yapısı, yerleşim kuralları, kasa |
 | [docs/07-test-ve-dogrulama.md](docs/07-test-ve-dogrulama.md) | Test planı |
 | [docs/08-sematik.md](docs/08-sematik.md) | Şematik: sayfalar, denetim, doğrulama listesi |
+| [docs/09-pcb.md](docs/09-pcb.md) | PCB: katmanlar, yerleşim, yol çizimi, DRC, üretim dosyaları, 3D |
+| [docs/10-firmware.md](docs/10-firmware.md) | Hazır ArduPilot ikilileri, ilk yükleme, varsayılan parametreler |
 | [hardware/tulpar_sematik.pdf](hardware/tulpar_sematik.pdf) | Şematik PDF (7 sayfa) |
 | [hardware/kicad/](hardware/kicad/) | KiCad 7 projesi (`tulpar.kicad_pro`), şematikten BOM |
 | [hardware/schgen/](hardware/schgen/) | Şematik üreteci (`gen.py`) ve denetleyici (`check.py`) |
+| [hardware/pcbgen/](hardware/pcbgen/) | PCB üreteci, yol aktarımı, üretim ve 3D betikleri |
+| [hardware/fab/](hardware/fab/) | Gerber, delik, dizgi (pick&place) dosyaları |
+| [hardware/3d/](hardware/3d/) | Tarayıcıda açılan 3D kart görüntüleyici |
 | [hardware/bom.csv](hardware/bom.csv) | Özet malzeme listesi (ana parçalar) |
-| [firmware/ardupilot/TulparH7/](firmware/ardupilot/TulparH7/) | ArduPilot `hwdef.dat`, `hwdef-bl.dat`, `defaults.parm` |
+| [firmware/ardupilot/TulparH7/](firmware/ardupilot/TulparH7/) | ArduPilot `hwdef.dat`, `hwdef-bl.dat`, `defaults.parm`, hazır ikililer (`bin/`) |
 | [tools/](tools/) | Doğrulama ve pin haritası üretme betikleri |
 
 ## ArduPilot ile derleme
+
+Hazır ikililer `firmware/ardupilot/TulparH7/bin/` altında ([docs/10-firmware.md](docs/10-firmware.md)). Yeniden derlemek için tek komut:
+
+```bash
+tools/build_firmware.sh            # ArduPilot'u indirir, bootloader + copter/plane/rover/sub derler
+```
+
+Elle derleme:
 
 ```bash
 git clone --recursive https://github.com/ArduPilot/ardupilot.git
