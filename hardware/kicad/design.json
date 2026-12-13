@@ -127,16 +127,7 @@
   "U9:3",
   "U9:7"
  ],
- "verify": [
-  {
-   "part": "ICM-45686",
-   "note": "Pin numaraları ICM-42688-P ile aynı yerleşim varsayıldı; DS-000577 ile doğrulanmalı."
-  },
-  {
-   "part": "HX1188NL",
-   "note": "Pulse HX1188NL datasheet pin numaraları ile doğrulanmalı."
-  }
- ],
+ "verify": [],
  "fmu_expected": {
   "PA11": "USB_DM",
   "PA12": "USB_DP",

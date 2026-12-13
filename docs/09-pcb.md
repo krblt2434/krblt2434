@@ -126,14 +126,14 @@ Katmanlar KiCad'in varsayılan katman renkleriyle çizilir (F.Cu kırmızı, iç
 
 | | Değer |
 |---|---|
-| Yol parçası | 4939 (toplam ≈ 10,8 m) |
-| Sinyal viası | 620 (146'sı 0,3/0,15 mm BGA viası) |
+| Yol parçası | 4987 (toplam ≈ 10,8 m) |
+| Sinyal viası | 621 (152'si 0,3/0,15 mm via) |
 | GND viası (çıkış + dikiş) | 952 |
 | **Bağlanmamış uç** | **0** |
 | **DRC hatası** | **0** |
 
 Katman başına iz uzunluğu: F.Cu 2,6 m, In2 2,1 m, In3 2,1 m, In4 2,0 m,
-In5 1,5 m, B.Cu 0,4 m.
+In5 1,5 m, B.Cu 0,44 m.
 
 | Deneme | Bağlanmamış |
 |---|---|
@@ -152,10 +152,10 @@ In5 1,5 m, B.Cu 0,4 m.
 | USB (konnektör) | 39,4 / 43,4 | 4,0 | ≤ 5 | ✅ |
 | CAN1 | 19,2 / 18,0 | 1,1 | ≤ 10 | ✅ |
 | CAN2 | 24,6 / 20,7 | 3,9 | ≤ 10 | ✅ |
-| ETH TX | 27,6 / 31,2 | 3,7 | ≤ 5 | ✅ |
-| ETH RX | 28,8 / 33,5 | 4,7 | ≤ 5 | ✅ |
-| ETH hat TX | 4,6 / 8,4 | 3,8 | ≤ 5 | ✅ |
-| ETH hat RX | 11,9 / 15,0 | 3,1 | ≤ 5 | ✅ |
+| ETH TX | 27,5 / 29,9 | 2,4 | ≤ 5 | ✅ |
+| ETH RX | 30,7 / 33,2 | 2,5 | ≤ 5 | ✅ |
+| ETH hat TX | 4,6 / 7,8 | 3,2 | ≤ 5 | ✅ |
+| ETH hat RX | 10,2 / 13,1 | 2,9 | ≤ 5 | ✅ |
 | RMII (7 hat) | 22,0 … 32,7 | 10,7 | ≤ 30, en uzun ≤ 100 | ✅ |
 | SDMMC (6 hat) | 46,6 … 65,0 | 18,4 | ≤ 30, en uzun ≤ 100 | ✅ |
 

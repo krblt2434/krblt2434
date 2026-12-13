@@ -13,13 +13,15 @@ TRI = 'tri_state'
 # (isim, referans öneki, footprint, açıklama, sol pinler, sağ pinler, doğrulama notu)
 # pin: (numara, isim, elektriksel tip)
 PARTS = [
+    # Pinler ve ped ölçüleri ICM-45686 datasheet DS-000489 r1.1 tablo 10 / şekil 4 / bölüm 10.2
+    # ile karşılaştırıldı: aynı. RESV (2, 3, 7, 10, 11) boşta bırakılabilir.
     dict(name='ICM-45686', ref='U', fp='Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y',
          desc='6 eksen IMU, SPI/I2C/I3C, LGA-14 2.5x3 mm',
          left=[('8', 'VDD', PI), ('5', 'VDDIO', PI), ('12', 'AP_CS', IN), ('13', 'AP_SCLK', IN),
                ('14', 'AP_SDIO', BI), ('1', 'AP_SDO', TRI)],
          right=[('4', 'INT1', OUT), ('9', 'INT2/FSYNC/CLKIN', BI), ('2', 'RESV2', NC), ('3', 'RESV3', NC),
                 ('7', 'RESV7', NC), ('10', 'RESV10', NC), ('11', 'RESV11', NC), ('6', 'GND', PI)],
-         verify='Pin numaraları ICM-42688-P ile aynı yerleşim varsayıldı; DS-000577 ile doğrulanmalı.'),
+         verify=''),
     # Pinler KiCad resmi IIM-42652 sembolüyle (aynı kalıp, DS-000440) karşılaştırıldı: pin 7 GND.
     dict(name='ICM-42688-P', ref='U', fp='Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y',
          desc='6 eksen IMU, SPI/I2C, LGA-14 2.5x3 mm',
@@ -79,13 +81,14 @@ PARTS = [
          left=[('1', 'VIN', PI), ('3', 'ON', IN), ('5', 'CT', PAS), ('2', 'GND', PI)],
          right=[('6', 'VOUT', PO), ('4', 'QOD', PAS)],
          verify=''),
-    dict(name='HX1188NL', ref='T', fp='Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm',
+    # Pinler Pulse HX1188NL datasheet rev H şeması ile aynı; ayak izi önerilen kara deseninden.
+    dict(name='HX1188NL', ref='T', fp='tulpar:Pulse_HX1188NL',
          desc='10/100BASE-TX tekli port manyetik (1:1)',
          left=[('1', 'TD+', PAS), ('2', 'TCT', PAS), ('3', 'TD-', PAS), ('6', 'RD+', PAS), ('7', 'RCT', PAS),
                ('8', 'RD-', PAS)],
          right=[('16', 'TX+', PAS), ('15', 'TXCT', PAS), ('14', 'TX-', PAS), ('11', 'RX+', PAS),
                 ('10', 'RXCT', PAS), ('9', 'RX-', PAS)],
-         verify='Pulse HX1188NL datasheet pin numaraları ile doğrulanmalı.'),
+         verify=''),
 ]
 
 

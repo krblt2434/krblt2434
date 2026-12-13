@@ -611,7 +611,7 @@
 (symbol "tulpar:HX1188NL" (in_bom yes) (on_board yes)
     (property "Reference" "T" (at 0 11.43 0) (effects (font (size 1.27 1.27))))
     (property "Value" "HX1188NL" (at 0 -8.89 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "tulpar:Pulse_HX1188NL" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (property "ki_description" "10/100BASE-TX tekli port manyetik (1:1)" (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
     (symbol "HX1188NL_0_1"
@@ -2148,7 +2148,7 @@
     (uuid 56ff65b9-bb45-5f3d-b10f-51130913dfe7)
     (property "Reference" "T1" (at 119.38 158.75 0) (effects (font (size 1.27 1.27))))
     (property "Value" "HX1188NL" (at 119.38 179.07 0) (effects (font (size 1.27 1.27))))
-    (property "Footprint" "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm" (at 119.38 170.18 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "tulpar:Pulse_HX1188NL" (at 119.38 170.18 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 119.38 170.18 0) (effects (font (size 1.27 1.27)) hide))
     (pin "1" (uuid 75c31c31-61a2-553a-828f-a7b435576a69))
     (pin "2" (uuid e8c666c8-68b3-55e0-94af-c2deedee6e52))

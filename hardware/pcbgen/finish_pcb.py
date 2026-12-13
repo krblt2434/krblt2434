@@ -327,6 +327,7 @@ def drc_blocks(board):
     return re.split(r'\n(?=\[)', open(rep, encoding='utf-8').read())
 
 
+VIA_RE = re.compile(r'@\(([-\d.]+) mm, ([-\d.]+) mm\): Via \[(.+?)\]')
 TRACK_RE = re.compile(r'@\(([-\d.]+) mm, ([-\d.]+) mm\): Track \[(.+?)\] on (\S+), length ([\d.]+) mm')
 
 
@@ -348,6 +349,18 @@ def repair(board, rounds=5):
             break
         maze_route.SAFE = safe0 + (0.01 if clr else 0.0)   # yalnız aralık onarımında
         for blk in clr:
+            # pede/ize fazla yakın via (ör. ayak izi değişince): via sökülür, ağ yeniden çizilir
+            vias = VIA_RE.findall(blk)
+            if vias:
+                x, y, net = vias[0]
+                pt = pcbnew.VECTOR2I(pcbnew.FromMM(float(x)), pcbnew.FromMM(float(y)))
+                for v in list(board.Tracks()):
+                    if (v.GetClass() == 'PCB_VIA' and v.GetNetname() == net
+                            and (v.GetPosition() - pt).EuclideanNorm() < 2000):
+                        _remove(board, v)
+                        log.append(f'tur {rnd + 1}: aralık ihlali, {net} viası söküldü')
+                        break
+                continue
             items = TRACK_RE.findall(blk)
             if not items:
                 continue

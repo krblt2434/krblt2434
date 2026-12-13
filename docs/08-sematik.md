@@ -62,8 +62,8 @@ Pin numaraları ve topları KiCad resmi kütüphanesinden gelen parçalar (STM32
 | RM3100 | PNI RM3100 kılavuzu Doc 1017252 r06 | **Yeniden tasarlandı:** yer tutucu "modül" kaldırıldı. MagI2C ASIC (MLF-28) + 2× Sen-XY-f + Sen-Z-f, 6× 121 Ω bias direnci, 33 kΩ REXT, 10 µF + 100 nF (şekil 4-2). Bobin yönleri şekil 4-4 NED düzenine göre (X ileri = kart +x). Ayak izleri şekil 3-3, 3-6, 3-7'den. Adres 0x20 |
 | TPS22918 | KiCad resmi TPS22917DBV sembolü (aynı DBV pin dizilimi) | Pinler aynı |
 | LTC4417, LAN8742A, STM32H753 | Resmi semboller | Pinler doğru. Devre değerleri (EN/HYS, 49,9 Ω, VCAP) uygulama notlarıyla gözden geçirilmeli |
-| **ICM-45686** | Yalnızca ürün tanıtımı (PB-000109) yüklendi; pin tablosu yok | **Açık:** ICM-42688-P ile aynı pin dizilimi varsayıldı. DS-000577 tam datasheet'i ile doğrulanmalı |
-| **HX1188NL** | Resmi sembol yok | **Açık:** H1102NL sınıfı 16 pin dizilimi varsayıldı (1 TD+, 2 CT, 3 TD−, 6 RD+, 7 CT, 8 RD−, 9 RX−, 10 CT, 11 RX+, 14 TX−, 15 CT, 16 TX+). Pulse datasheet'i ile doğrulanmalı |
+| ICM-45686 | ICM-45686 datasheet DS-000489 r1.1 (tablo 10, şekil 4, bölüm 10.2) | **Eşleşti:** 14 pinin tümü doğru; RESV (2, 3, 7, 10, 11) boşta bırakılabilir. LGA-14 ped merkezleri ±1,1625 / ±0,9125 mm datasheet'le aynı. VDD/VDDIO 100 nF (datasheet tablo 11) mevcut |
+| HX1188NL | Pulse HX1188NL datasheet rev H (PS-2005.001-G) | **Pinler eşleşti** (1 TD+, 2 TCT, 3 TD−, 6 RD+, 7 RCT, 8 RD−, 9 RX−, 10 CMT, 11 RX+, 14 TX−, 15 CMT, 16 TX+; 4, 5, 12, 13 bağlantısız). **Ayak izi düzeltildi:** genel SOIC-16W (10,3 mm gövde, ped 0,6×2,05) yerine datasheet kara deseni (ped 0,76×1,65, merkez ±4,255) ve gerçek 12,7 mm gövde. Eski ayak izinde gövde C83 ile çakışıyordu; C83 kaydırıldı |
 
 Notlar:
 - RM3100 Z bobininin kutup işareti, 1. pedin (ZDRVN düğümü) yanındadır. Ters

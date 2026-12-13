@@ -121,6 +121,23 @@ def pni_sen_z():
                 pads, (3.88, 2.98), (5.6, 3.5), (-2.75, 1.45))
 
 
+def pulse_hx1188nl():
+    """Pulse HX1188NL (PS-2005.001-G sayfa 3): 16 uç, adım 1,27; önerilen kara deseni
+    ped 0,76 x 1,65 mm, satırlar arası iç 6,86 / dış 10,16 mm (merkez ±4,255).
+    Gövde 12,70 x 7,11 mm, uç uca 9,40 mm. Pin 1 sol üst, 1-8 solda aşağı, 9-16 sağda yukarı.
+    4, 5, 12, 13 iç bağlantısızdır (ped lehimlenir, ağa bağlanmaz)."""
+    pads = []
+    for i in range(8):
+        y = -4.445 + 1.27 * i
+        pads.append(_pad2(1 + i, -4.255, y, 1.65, 0.76))
+        pads.append(_pad2(16 - i, 4.255, y, 1.65, 0.76))
+    pads.sort(key=lambda t: int(t.split('"')[1]))
+    pads.append('  (model "${KICAD7_3DMODEL_DIR}/Package_SO.3dshapes/SOIC-16W_7.5x10.3mm_P1.27mm.wrl"'
+                ' (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
+    return _fp2('Pulse_HX1188NL', 'Pulse HX1188NL 10/100 manyetik, PS-2005.001-G önerilen kara deseni',
+                pads, (7.11, 12.70), (10.66, 13.2), (-5.5, -5.1))
+
+
 FOOTPRINTS = {
     # BMP581: BST-BMP581-DS004 şekil 30 / bölüm 8.2. Ped 0,25x0,275, merkez ±0,7625;
     # kara deseni her yönde +25 µm.
@@ -136,6 +153,7 @@ FOOTPRINTS = {
     'PNI_MagI2C_MLF-28_4x4mm_P0.4mm': magi2c_qfn28,
     'PNI_Sen-XY-f': pni_sen_xy,
     'PNI_Sen-Z-f': pni_sen_z,
+    'Pulse_HX1188NL': pulse_hx1188nl,
 }
 
 

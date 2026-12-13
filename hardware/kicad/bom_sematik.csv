@@ -82,7 +82,7 @@ Adet,Deger,Footprint,Sembol,Referanslar
 1,22k,Resistor_SMD:R_0402_1005Metric,Device:R,R105
 1,33k,Resistor_SMD:R_0402_1005Metric,Device:R,R106
 5,47k,Resistor_SMD:R_0402_1005Metric,Device:R,R108 R109 R110 R111 R112
-1,HX1188NL,Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm,tulpar:HX1188NL,T1
+1,HX1188NL,tulpar:Pulse_HX1188NL,tulpar:HX1188NL,T1
 1,FMU_BOOT0,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP1
 1,nARMED,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP2
 1,ADC_SPARE,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP3

@@ -81,7 +81,7 @@ tools/run_tests.sh ~/ardupilot      # + SITL'de varsayılan parametreler, arm, 1
 | Gereksinimler ve mimari | ✅ Tamamlandı |
 | ArduPilot hwdef (uygulama + bootloader) | ✅ ArduPilot hwdef işlemcisiyle doğrulandı |
 | Pin haritası, güç ağacı, BOM | ✅ Tamamlandı |
-| Şematik (KiCad 7, 6 sayfa, 318 bileşen) | ✅ Elektriksel denetimden geçti. Sensör pinleri datasheet'lerle doğrulandı; ICM-45686 ve HX1188NL açık ([8.4](docs/08-sematik.md#84-üretim-öncesi-doğrulama-listesi)) |
+| Şematik (KiCad 7, 6 sayfa, 318 bileşen) | ✅ Elektriksel denetimden geçti. Tüm özel sembol ve ayak izleri datasheet'lerle doğrulandı ([8.4](docs/08-sematik.md#84-üretim-öncesi-doğrulama-listesi)) |
 | PCB yerleşimi (116×86 mm, 8 katman) | ✅ [docs/09-pcb.md](docs/09-pcb.md) |
 | PCB yol çizimi | ✅ 0 bağlanmamış, 0 DRC hatası; USB/CAN/ETH/RMII/SDMMC uzunluk denetimi geçti ([9.5](docs/09-pcb.md#95-yol-çizimi)) |
 | Üretim dosyaları (Gerber, delik, dizgi, montaj BOM'u) | ✅ [hardware/fab/](hardware/fab/) + [üretim notları](hardware/URETIM_NOTLARI.md); siparişte empedans ve 0,15 mm delik üreticiyle teyit edilmeli |

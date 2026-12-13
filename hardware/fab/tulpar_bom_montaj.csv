@@ -87,7 +87,7 @@ Adet,Deger,Uretici_Parca_No,Kilif,Gerilim_min,Dielektrik,Tolerans,Montaj,Referan
 1,22k,,R_0402_1005Metric,,,1%,SMD ust,R105
 1,33k,,R_0402_1005Metric,,,1%,SMD ust,R106
 5,47k,,R_0402_1005Metric,,,1%,SMD ust,R108 R109 R110 R111 R112
-1,HX1188NL,,SOIC-16W_7.5x10.3mm_P1.27mm,,,,SMD ust,T1
+1,HX1188NL,,Pulse_HX1188NL,,,,SMD ust,T1
 1,FMU_BOOT0,,TestPoint_Pad_D1.0mm,,,,SMD ust,TP1
 1,nARMED,,TestPoint_Pad_D1.0mm,,,,SMD ust,TP2
 1,ADC_SPARE,,TestPoint_Pad_D1.0mm,,,,SMD ust,TP3

@@ -58,6 +58,7 @@ aralıkları yeniden hesaplanmalı; üretici "impedance adjust" ile genişliği 
 | X/Y bobinleri (PNI 13104) | Polaritesiz görünür ama yön önemlidir; dizgi dosyasındaki açıyla takılmalı |
 | BMP581 | Gövde altında maske ve bakır yok (datasheet önerisi) — ped dışına lehim taşmamalı; yıkamada basınç portuna su/IPA kaçırmayın, **yıkanmayan (no-clean) flux** önerilir |
 | ICP-20100, BMP581 | Basınç deliğini bantla/maskeyle kapatmayın; konformal kaplamada maskeleyin |
+| T1 HX1188NL | Pulse kara deseniyle; gövde 12,7 mm (genel SOIC-16W'den uzun) — muadil parça seçilirse ayak izi kontrol edilmeli |
 | C47, C48, C49 (VBAT3) | 100 V'luk parça (7–60 V giriş) — yerine düşük gerilimli parça konmamalı |
 
 ### Pasif parça seçimi
@@ -77,9 +78,9 @@ aralıkları yeniden hesaplanmalı; üretici "impedance adjust" ile genişliği 
 İlk çalıştırma, sensör yönelim (ROTATION) kontrolü, pusula Z polaritesi ve uçuş öncesi
 testler için `docs/07-test-ve-dogrulama.md`'ye bakın.
 
-## 4. Açık kalan doğrulamalar (üretimden ÖNCE kapatılmalı)
+## 4. Datasheet doğrulaması
 
-* **ICM-45686** sembol/ayak izi: tam datasheet (DS-000577) ile pin pin kontrol edilmedi.
-* **HX1188NL** Ethernet manyetiği: Pulse datasheet ile pin eşlemesi kontrol edilmedi.
-
-Bu iki parça doğrulanmadan sipariş verilmemelidir (ayrıntı: `docs/08-sematik.md` §8.4).
+Tüm özel semboller ve ayak izleri üretici datasheet'leriyle karşılaştırılmıştır
+(BMI088, ICM-42688-P, ICM-45686, BMP581, ICP-20100, RM3100, HX1188NL, TPS22918).
+Ayrıntı: `docs/08-sematik.md` §8.4. Sipariş öncesi kalan tek teyit: üreticinin
+katman yığınına göre empedanslı hatların iz genişlikleri (§1).
