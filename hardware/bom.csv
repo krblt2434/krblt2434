@@ -6,7 +6,9 @@ U4,1,ICM-42688-P,TDK InvenSense,"6 eksen IMU (IMU2), SPI",Sensor
 U5,1,BMI088,Bosch,"6 eksen IMU, titresime dayanikli (IMU3), SPI",Sensor
 U6,1,ICP-20100,TDK InvenSense,"Barometre #1, +/-1 Pa, I2C",Sensor
 U7,1,BMP581,Bosch,"Barometre #2, I2C",Sensor
-U8,1,RM3100,PNI Sensor,"Manyetometre (3 eksen modul), I2C",Sensor
+U8,1,13156 (MagI2C ASIC),PNI Sensor,"RM3100 surucu ASIC, MLF-28 4x4, I2C 0x20 (pad altina lehim YOK)",Sensor
+L1,2,13104 (Sen-XY-f),PNI Sensor,"RM3100 X/Y bobini",Sensor
+L3,1,13101 (Sen-Z-f),PNI Sensor,"RM3100 Z bobini (polarite isareti = pad 1)",Sensor
 U9,1,FM25V02A-DGTR,Infineon,"256 Kbit SPI FRAM",Bellek
 U10,1,ATECC608B-SSHDA,Microchip,"Guvenli eleman (opsiyonel), I2C",Guvenlik
 U11,1,LAN8742AI-CZ,Microchip,"10/100 Ethernet PHY, RMII",Arayuz

@@ -115,13 +115,13 @@
   "U4:11",
   "U4:2",
   "U4:3",
-  "U4:7",
   "U4:9",
   "U5:1",
   "U5:13",
-  "U5:2",
-  "U6:5",
-  "U8:9",
+  "U6:7",
+  "U8:21",
+  "U8:23",
+  "U8:24",
   "U9:1",
   "U9:2",
   "U9:3",
@@ -131,30 +131,6 @@
   {
    "part": "ICM-45686",
    "note": "Pin numaraları ICM-42688-P ile aynı yerleşim varsayıldı; DS-000577 ile doğrulanmalı."
-  },
-  {
-   "part": "ICM-42688-P",
-   "note": "DS-000347 tablo 6 ile doğrulanmalı (RESV pinlerinin GND/NC durumu)."
-  },
-  {
-   "part": "BMI088",
-   "note": "BST-BMI088-DS001 bölüm 7 pin tablosu ile doğrulanmalı."
-  },
-  {
-   "part": "ICP-20100",
-   "note": "Pin numaraları doğrulanmadı; DS-000186 ile karşılaştırılmalı. Footprint özel çizilmeli."
-  },
-  {
-   "part": "BMP581",
-   "note": "BMP390 yerleşimi varsayıldı; BST-BMP581-DS004 ile doğrulanmalı."
-  },
-  {
-   "part": "RM3100_MODULE",
-   "note": "Mantıksal blok; PNI RM3100 entegrasyon kılavuzundaki ASIC + bobin şemasıyla açılmalı."
-  },
-  {
-   "part": "TPS22918",
-   "note": "SLVSD76 pin tablosu ile doğrulanmalı."
   },
   {
    "part": "HX1188NL",

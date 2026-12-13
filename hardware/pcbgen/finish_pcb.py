@@ -301,10 +301,10 @@ def solid_gnd_pads(board):
     return n
 
 
-# Yerleşim düzeltmeleri (ECO): otomatik yerleşimden sonra elle taşınan parçalar.
-# R96 (USB D+ seri direnci) R97'nin 8 mm solundaydı; D+/D- uzunluk farkı 6,7 mm
-# çıkıyordu. R97'nin hemen üstüne alındı, iki ağı da maze router yeniden çizer.
-ECO_MOVES = {'R96': (99.95, 72.85)}
+# Yerleşim düzeltmeleri (ECO): otomatik yerleşimden sonra elle taşınacak parçalar,
+# {referans: (x, y) mm}. Taşınan parçanın ağları silinir ve maze router yeniden çizer.
+# (USB D+/D- seri dirençlerinin yan yana yerleşimi artık build_pcb.py içinde yapılır.)
+ECO_MOVES = {}
 
 
 def eco_moves(board):
@@ -317,6 +317,75 @@ def eco_moves(board):
             _remove(board, t)
         fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(pos[0]), pcbnew.FromMM(pos[1])))
         print(f'ECO: {fp.GetReference()} -> {pos}, yeniden çizilecek: {", ".join(sorted(nets))}')
+
+
+def drc_blocks(board):
+    """DRC raporunu bloklara ayırır (ilk satır: ihlal türü)."""
+    import tempfile
+    rep = os.path.join(tempfile.mkdtemp(), 'drc.txt')
+    pcbnew.WriteDRCReport(board, rep, pcbnew.EDA_UNITS_MILLIMETRES, True)
+    return re.split(r'\n(?=\[)', open(rep, encoding='utf-8').read())
+
+
+TRACK_RE = re.compile(r'@\(([-\d.]+) mm, ([-\d.]+) mm\): Track \[(.+?)\] on (\S+), length ([\d.]+) mm')
+
+
+def repair(board, rounds=5):
+    """Son DRC onarımı: iz–iz aralık ihlalinde izlerden birini söküp labirent
+    yönlendiriciyle yeniden çizer; dökümden sonra kopan bağlantıları tamamlar.
+    Her turda ihlalin diğer tarafı denenir. Zincirleme sökmeyi önlemek için ilk
+    turlarda başka ağ sökülmez; aralık onarımı yapılan turda ızgara yuvarlamasına karşı güvenlik
+    payı biraz artırılır."""
+    import maze_route
+    safe0 = maze_route.SAFE
+    log = []
+    for rnd in range(rounds):
+        board.BuildConnectivity()
+        clr = [b for b in drc_blocks(board) if b.startswith('[clearance]') and 'Severity: error' in b]
+        unconn = board.GetConnectivity().GetUnconnectedCount(False)
+        print(f'onarım turu {rnd + 1}: {len(clr)} aralık ihlali, {unconn} bağlanmamış', flush=True)
+        if not clr and not unconn:
+            break
+        maze_route.SAFE = safe0 + (0.01 if clr else 0.0)   # yalnız aralık onarımında
+        for blk in clr:
+            items = TRACK_RE.findall(blk)
+            if not items:
+                continue
+            x, y, net, layer, length = items[rnd % len(items)]
+            pt = pcbnew.VECTOR2I(pcbnew.FromMM(float(x)), pcbnew.FromMM(float(y)))
+            for t in list(board.Tracks()):
+                if (t.GetClass() == 'PCB_TRACK' and not t.IsLocked() and t.GetNetname() == net
+                        and t.GetLayerName() == layer
+                        and abs(pcbnew.ToMM(t.GetLength()) - float(length)) < 2e-3
+                        and min((t.GetStart() - pt).EuclideanNorm(), (t.GetEnd() - pt).EuclideanNorm()) < 2000):
+                    _remove(board, t)
+                    log.append(f'tur {rnd + 1}: aralık ihlali, {net} ({layer}) izi söküldü')
+                    break
+        maze_route.cleanup_dangling(board)
+        board.BuildConnectivity()
+        # ilk iki tur başka ağ sökmez; çözülmezse sınırlı sökmeye izin verilir
+        maze_route.route(board, log=log, max_rips=0 if rnd < 2 else 3)
+        prune_leaf_vias(board)
+        board.BuildConnectivity()
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    maze_route.SAFE = safe0
+    # tek katmana bağlı kalmış vialar (DRC via_dangling): bağlantıyı etkilemez, silinir
+    vre = re.compile(r'@\(([-\d.]+) mm, ([-\d.]+) mm\): Via \[(.+?)\]')
+    for blk in drc_blocks(board):
+        if not blk.startswith('[via_dangling]'):
+            continue
+        for x, y, net in vre.findall(blk):
+            pt = pcbnew.VECTOR2I(pcbnew.FromMM(float(x)), pcbnew.FromMM(float(y)))
+            for v in list(board.Tracks()):
+                if (v.GetClass() == 'PCB_VIA' and v.GetNetname() == net
+                        and (v.GetPosition() - pt).EuclideanNorm() < 2000):
+                    _remove(board, v)
+                    log.append(f'boşta via silindi: {net}')
+                    break
+    board.BuildConnectivity()
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    board.BuildConnectivity()
+    return log
 
 
 def main(ses):
@@ -354,6 +423,11 @@ def main(ses):
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     board.BuildConnectivity()
     print(f"{n_stitch} GND dikiş viası eklendi")
+    for line in repair(board):
+        print('onarım:', line)
+    # Dizgi dosyası orijini: kartın sol alt köşesi (X sağa, Y yukarı, 0..116 x 0..86 mm)
+    # (build_pcb.py: OX=OY=50, BH=86 — içe aktarılmaz, modül düzeyinde çalışır)
+    board.GetDesignSettings().SetAuxOrigin(pcbnew.VECTOR2I(pcbnew.FromMM(50.0), pcbnew.FromMM(50.0 + 86.0)))
     board.Save(PCB)
     unrouted = board.GetConnectivity().GetUnconnectedCount(False)
     pcbnew.WriteDRCReport(board, REPORT, pcbnew.EDA_UNITS_MILLIMETRES, True)

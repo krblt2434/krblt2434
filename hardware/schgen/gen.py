@@ -241,20 +241,37 @@ C(s, '1u', '+3V3_SENS3')
 for cs in ('IMU1_CS', 'IMU2_CS', 'BMI088_A_CS', 'BMI088_G_CS'):
     R(s, '10k', cs, '+3V3_FMU')     # CS'ler boştayken pasif
 
+# ICP-20100: CSB yüksek = I2C; AD0 yüksek = 0x64 (hwdef: BARO ICP201XX I2C:0:0x64); RESV -> GND
 s.add(ref('U'), 'tulpar:ICP-20100', 'ICP-20100', {'VDD': '+3V3_SENS4', 'VDDIO': '+3V3_SENS4', 'VSS': 'GND',
-      'SCL/SCLK': 'I2C4_SCL', 'SDA/SDIO': 'I2C4_SDA', 'CS': '+3V3_SENS4', 'SDO': 'GND', 'INT': NC})
+      'SCL': 'I2C4_SCL', 'SDA/SDIO/SDI': 'I2C4_SDA', 'CSB': '+3V3_SENS4', 'SDO/AD0': '+3V3_SENS4',
+      'RESV': 'GND', 'INT': NC})
 C(s, '100n', '+3V3_SENS4')
 C(s, '1u', '+3V3_SENS4')
 
+# BMP581: CSB yüksek = I2C; SDO düşük = 0x46 (hwdef: BARO BMP581 I2C:2:0x46)
 s.add(ref('U'), 'tulpar:BMP581', 'BMP581', {'VDD': '+3V3_SENS4', 'VDDIO': '+3V3_SENS4', 'VSS': 'GND',
       'SCK': 'I2C2_SCL', 'SDI': 'I2C2_SDA', 'SDO': 'GND', 'CSB': '+3V3_SENS4', 'INT': 'BARO2_INT'})
 C(s, '100n', '+3V3_SENS4')
 
-s.add(ref('U'), 'tulpar:RM3100_MODULE', 'RM3100', {'AVDD': '+3V3_SENS4', 'DVDD': '+3V3_SENS4', 'GND': 'GND',
-      'I2CEN': '+3V3_SENS4', 'SCL/SCLK': 'I2C4_SCL', 'SDA/MOSI': 'I2C4_SDA', 'SA0/MISO': 'GND', 'SA1': 'GND',
-      'SSN': '+3V3_SENS4', 'DRDY': NC})
+# RM3100 = MagI2C ASIC + 2x Sen-XY-f + Sen-Z-f (PNI kılavuzu Doc 1017252 şekil 4-2).
+# Her eksen: DRVP -[121R]- (INP, bobin ucu 1)   bobin ucu 2 (INN) -[121R]- DRVN.
+# Bobin yönleri şekil 4-4 (NED): X ileri (+x), Y sağ (+y kart görünüşü), Z aşağı.
+s.add(ref('U'), 'tulpar:RM3100_MagI2C', 'RM3100', {'AVDD': '+3V3_SENS4', 'DVDD': '+3V3_SENS4',
+      'AVSS': 'GND', 'DVSS': 'GND', 'RES': 'GND', 'I2CEN': '+3V3_SENS4',
+      'SCLK/SCL': 'I2C4_SCL', 'MOSI/SDA': 'I2C4_SDA', 'SSN/SA0': 'GND', 'MISO/SA1': 'GND',
+      'DRDY': NC, 'REXT': 'MAG_REXT', 'NC': NC,
+      'XDRVP': 'MAG_XDRVP', 'XINP': 'MAG_XP', 'XINN': 'MAG_XN', 'XDRVN': 'MAG_XDRVN',
+      'YDRVP': 'MAG_YDRVP', 'YINP': 'MAG_YP', 'YINN': 'MAG_YN', 'YDRVN': 'MAG_YDRVN',
+      'ZDRVP': 'MAG_ZDRVP', 'ZINP': 'MAG_ZP', 'ZINN': 'MAG_ZN', 'ZDRVN': 'MAG_ZDRVN'})
 C(s, '100n', '+3V3_SENS4')
-C(s, '1u', '+3V3_SENS4')
+C(s, '10u', '+3V3_SENS4')
+R(s, '33k 1%', 'MAG_REXT', 'GND')                      # REXT: yüksek hızlı saat (tablo 3-1)
+for ax in 'XYZ':                                       # bias dirençleri Rb = 121 Ω (tablo 3-1)
+    R(s, '121R 1%', f'MAG_{ax}DRVP', f'MAG_{ax}P')
+    R(s, '121R 1%', f'MAG_{ax}DRVN', f'MAG_{ax}N')
+s.add(ref('L'), 'tulpar:Sen-XY-f', 'Sen-XY-f', {'DRVP': 'MAG_XP', 'DRVN': 'MAG_XN'})
+s.add(ref('L'), 'tulpar:Sen-XY-f', 'Sen-XY-f', {'DRVP': 'MAG_YP', 'DRVN': 'MAG_YN'})
+s.add(ref('L'), 'tulpar:Sen-Z-f', 'Sen-Z-f', {'DRVN': 'MAG_ZN', 'DRVP': 'MAG_ZP'})
 
 s.add(ref('U'), 'Security:ATECC608B-SSHDA', 'ATECC608B-SSHDA', {'VCC': '+3V3_SENS4', 'GND': 'GND',
       'SDA': 'I2C4_SDA', 'SCL': 'I2C4_SCL'})
@@ -321,7 +338,7 @@ s.add(ref('D'), 'Device:D_TVS', 'SMBJ58A', {'A1': 'GND', 'A2': 'VBAT3'}, footpri
 PWR_FLAG(s, 'VBAT3')
 C(s, '4.7u/100V', 'VBAT3')
 C(s, '4.7u/100V', 'VBAT3')
-C(s, '100n', 'VBAT3', fp=FP_C0603)
+C(s, '100n/100V', 'VBAT3', fp=FP_C0603)   # 7–60 V giriş
 s.add(ref('U'), 'Regulator_Switching:LMR36510ADDA', 'LMR36510ADDA', {'VIN': 'VBAT3', 'EN': 'BUCK_EN', 'PG': NC,
       'FB': 'BUCK_FB', 'VCC': 'BUCK_VCC', 'BOOT': 'BUCK_BOOT', 'SW': 'BUCK_SW', 'PGND': 'GND', 'PAD': 'GND'})
 R(s, '100k', 'VBAT3', 'BUCK_EN')

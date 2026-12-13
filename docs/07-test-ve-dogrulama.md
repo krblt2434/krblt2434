@@ -7,6 +7,8 @@
 | 3 | Çıplak kart | Güç girişi geçişi (P1→P2→P3) | FMU resetlenmez, düşüş < 100 mV |
 | 4 | Bootloader | SWD ile yükleme, DFU, USB | ArduPilot bootloader USB'de görünür |
 | 5 | Firmware | Sensör algılama | 3 IMU, 2 baro, 1 pusula `INS`/`BARO`/`COMPASS` listesinde |
+| 5a | Firmware | Sensör yönelimi | Kart düz ve burun (+X) kuzeyde: her IMU ivmesi Z ≈ −9,8, burun dik yukarı tutulunca X ≈ +9,8; gerekirse `INSn_ROTATION`/hwdef `ROTATION` düzeltilir |
+| 5b | Firmware | Pusula (RM3100) eksen/polarite | Kart düz döndürülünce yön 0→360° düzgün artar; ters çevrilince MAG_Z işaret değiştirir. Z ters ise Z bobini ters takılmıştır (bkz. `hardware/URETIM_NOTLARI.md`) |
 | 6 | Firmware | Sensör rayı güç döngüsü | SENSn_EN kapat/aç sonrası sensör yeniden algılanır |
 | 7 | Firmware | Isıtıcı | -20 °C'de 10 dk içinde 45 ±1 °C |
 | 8 | Firmware | IO failsafe | FMU durdurulunca IO, RC'yi çıkışlara aktarır |

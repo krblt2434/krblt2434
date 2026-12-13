@@ -77,16 +77,16 @@ Bölüm 6.3 kurallarının denetimi. Bu kurallar `tests/test_tulpar.py` içinde 
 
 | Kural | Sonuç |
 |---|---|
-| Pusula (U8, RM3100) ısıtıcıdan ≥ 15 mm | Isıtıcı MOSFET'ine ≈ 39 mm ✅ |
-| Pusula güç bobininden (L1) uzak | ≈ 42 mm ✅ |
+| Pusula bobinleri (RM3100: L1–L3) ısıtıcıdan ≥ 15 mm | ✅ (test: `test_pusula_manyetik_kaynaklardan_uzak`) |
+| Pusula bobinleri buck bobininden (22 µH) ≥ 15 mm | ✅ |
+| Pusula bobin yönleri PNI şekil 4-4 (NED, ileri = +x) | ✅ (test: `test_pusula_bobin_yonleri`) |
 | Barometreler zıt bölgelerde | ICP-20100 ile BMP581 arası ≈ 44,6 mm ✅ |
 | 16 MHz kristal FMU'ya < 5 mm | Y1, OSC_IN bilyesine 4,9 mm ✅ |
 | 4 × M3 montaj deliği, köşelerden 4 mm | ✅ |
 
-**Yerleşim düzeltmesi (ECO):** R96 (USB D+ seri direnci), R97'nin (D−) 8 mm
-solundaydı. Bu yüzden FMU tarafında D+/D− uzunluk farkı 6,7 mm çıkıyordu.
-R96, R97'nin hemen üstüne (99,95; 72,85 mm) taşındı ve iki ağ yeniden çizildi.
-Fark 1,4 mm'ye indi. Taşıma `finish_pcb.py` içindeki `ECO_MOVES` tablosundadır.
+**Diferansiyel çift dirençleri:** ilk yerleşimde USB D+ seri direnci D− direncinin
+8 mm uzağına düşmüş, iki hat arasında 6,7 mm uzunluk farkı oluşmuştu. `build_pcb.py`
+artık D+ direncini D− direncine en yakın boş noktaya yerleştirir.
 
 ## 9.5 Yol çizimi
 
@@ -98,10 +98,10 @@ Yol çizimi dört adımda tamamen betiklerle yapılır:
    ekler (267 adet). Bu çıkışları sabitler ve Specctra DSN dosyasını yazar.
    Çıkış halkası `TULPAR_FANOUT_RING` ile seçilir; varsayılan 1'dir.
 2. **[Freerouting](https://github.com/freerouting/freerouting) 1.9** — DSN'i
-   10 geçişte çizer: yol çizimi 14 dk, optimizasyon 3 dk. Kullanılan DSN ve
+   10 geçişte çizer: yol çizimi 20 dk, optimizasyon 6 dk. Kullanılan DSN ve
    oturum dosyası [hardware/kicad/routing/](../hardware/kicad/routing/) altındadır.
 3. **`finish_pcb.py`** — sırasıyla:
-   - oturumu karta işler ve ECO taşımalarını uygular,
+   - oturumu karta işler (varsa `ECO_MOVES` taşımalarını uygular),
    - yol bulucunun bıraktığı bağlantıları kendi A* labirent yönlendiricisiyle
      ([maze_route.py](../hardware/pcbgen/maze_route.py)) tamamlar. Bu yönlendirici
      0,05 mm ızgarada 6 sinyal katmanında çalışır. Engel aralığı iki ağ
@@ -111,6 +111,10 @@ Yol çizimi dört adımda tamamen betiklerle yapılır:
    - uzunluk eşlemesini yapar ([tune_lengths.py](../hardware/pcbgen/tune_lengths.py)):
      kısa kalan hatta serpantin ekler ve her parçayı aralık kurallarına göre denetler,
    - dış katman GND dökümlerini ekler, dikiş vialarını yerleştirir, zonları doldurur,
+   - **onarım döngüsü:** DRC'de iz–iz aralık ihlali (ızgara yuvarlaması) ya da dökümden
+     sonra kopan bağlantı kalırsa ilgili izi söker, labirent yönlendiriciyle başka ağ
+     sökmeden (gerekirse son turlarda en çok 3 ağ sökerek) yeniden çizer (en çok 5 tur),
+   - dizgi dosyası orijinini kartın sol alt köşesine koyar,
    - DRC raporunu [hardware/kicad/drc_report.txt](../hardware/kicad/drc_report.txt) dosyasına yazar.
 4. **`si_report.py`** — diferansiyel çift ve veri grubu uzunluklarını denetler.
 
@@ -122,14 +126,14 @@ Katmanlar KiCad'in varsayılan katman renkleriyle çizilir (F.Cu kırmızı, iç
 
 | | Değer |
 |---|---|
-| Yol parçası | 4064 (toplam ≈ 10,2 m) |
-| Sinyal viası | 542 (154'ü 0,3/0,15 mm BGA viası) |
-| GND viası (çıkış + dikiş) | 910 |
+| Yol parçası | 4939 (toplam ≈ 10,8 m) |
+| Sinyal viası | 620 (146'sı 0,3/0,15 mm BGA viası) |
+| GND viası (çıkış + dikiş) | 952 |
 | **Bağlanmamış uç** | **0** |
 | **DRC hatası** | **0** |
 
-Katman başına iz uzunluğu: F.Cu 2,6 m, In2 2,2 m, In3 1,9 m, In4 2,0 m,
-In5 1,4 m, B.Cu 0,15 m.
+Katman başına iz uzunluğu: F.Cu 2,6 m, In2 2,1 m, In3 2,1 m, In4 2,0 m,
+In5 1,5 m, B.Cu 0,4 m.
 
 | Deneme | Bağlanmamış |
 |---|---|
@@ -144,16 +148,16 @@ In5 1,4 m, B.Cu 0,15 m.
 
 | Hat | Uzunluklar (mm) | Fark (mm) | Sınır | Sonuç |
 |---|---|---|---|---|
-| USB (FMU tarafı) | 9,5 / 10,9 | 1,4 | ≤ 5 | ✅ |
-| USB (konnektör) | 55,0 / 57,5 | 2,5 | ≤ 5 | ✅ |
-| CAN1 | 16,4 / 15,2 | 1,2 | ≤ 10 | ✅ |
-| CAN2 | 28,6 / 21,3 | 7,3 | ≤ 10 | ✅ |
-| ETH TX | 26,9 / 31,0 | 4,0 | ≤ 5 | ✅ |
-| ETH RX | 31,7 / 34,2 | 2,5 | ≤ 5 | ✅ |
+| USB (FMU tarafı) | 19,2 / 17,8 | 1,4 | ≤ 5 | ✅ |
+| USB (konnektör) | 39,4 / 43,4 | 4,0 | ≤ 5 | ✅ |
+| CAN1 | 19,2 / 18,0 | 1,1 | ≤ 10 | ✅ |
+| CAN2 | 24,6 / 20,7 | 3,9 | ≤ 10 | ✅ |
+| ETH TX | 27,6 / 31,2 | 3,7 | ≤ 5 | ✅ |
+| ETH RX | 28,8 / 33,5 | 4,7 | ≤ 5 | ✅ |
 | ETH hat TX | 4,6 / 8,4 | 3,8 | ≤ 5 | ✅ |
-| ETH hat RX | 11,9 / 14,9 | 3,0 | ≤ 5 | ✅ |
-| RMII (7 hat) | 22,0 … 38,0 | 16,0 | ≤ 30, en uzun ≤ 100 | ✅ |
-| SDMMC (6 hat) | 46,3 … 64,7 | 18,3 | ≤ 30, en uzun ≤ 100 | ✅ |
+| ETH hat RX | 11,9 / 15,0 | 3,1 | ≤ 5 | ✅ |
+| RMII (7 hat) | 22,0 … 32,7 | 10,7 | ≤ 30, en uzun ≤ 100 | ✅ |
+| SDMMC (6 hat) | 46,6 … 65,0 | 18,4 | ≤ 30, en uzun ≤ 100 | ✅ |
 
 Sınırların gerekçesi:
 - USB 12 Mbit/s (FS): 5 mm ≈ 30 ps kayma, bit süresi 83 ns.
@@ -172,8 +176,9 @@ hesaplayıcısıyla doğrulayın. 1,6 mm 8 katmanda L1–L2 için 50 Ω yaklaş�
 | Tür | Adet | Önem | Not |
 |---|---|---|---|
 | Bağlanmamış, aralık, kısa devre, delik, halka, via boyutu | **0** | hata | — |
-| Serigraf çakışması / bakır üstü serigraf / kenar | 95 / 65 / 2 | uyarı | Kozmetik. Üretici serigrafı pedlerden kırpar; referans yazıları elle taşınabilir |
+| Serigraf çakışması / bakır üstü serigraf / kenar | 83 / 70 / 2 | uyarı | Kozmetik. Üretici serigrafı pedlerden kırpar; referans yazıları elle taşınabilir |
 | Yazı yüksekliği, kütüphane ayak izi farkı | 199 / 199 | uyarı | KiCad 7 kütüphanesiyle sürüm farkı, elektriksel değil |
+| BMP581 gövde altı maske açıklığı | — | izinli | Datasheet gövde altında maske istemez. Ayak izi `allow_soldermask_bridges` ile işaretli; gövde altı ±0,45 mm iz/via yasak alanı |
 
 ## 9.7 Üretim dosyaları
 
@@ -183,10 +188,14 @@ hesaplayıcısıyla doğrulayın. 1,6 mm 8 katmanda L1–L2 için 50 Ω yaklaş�
 |---|---|
 | `tulpar_gerber.zip` | Üreticiye gönderilecek paket: 8 bakır katmanı, maske, pasta, serigraf, kenar, Excellon delikleri |
 | `gerber/` | Aynı dosyaların açık hâli, delik haritası PDF'leri ve `gbrjob` |
-| `tulpar_pos.csv` | Dizgi (pick&place) dosyası, iki taraf |
+| `tulpar_pos.csv` | Dizgi (pick&place) dosyası; orijin kartın sol alt köşesi, tüm SMD parçalar üstte |
+| `tulpar_bom_montaj.csv` | Montaj BOM'u: kondansatör gerilim sınıfı ve dielektriği (bağlı ağdan), tolerans, SMD/THT/DNP, PNI parça numaraları ([assembly_bom.py](../hardware/pcbgen/assembly_bom.py)) |
 | `pdf_*.pdf` | Katman başına inceleme PDF'i |
 
 Malzeme listesi şematikten üretilir: [hardware/kicad/](../hardware/kicad/).
+Üretici ve dizgi firması için sipariş notları (katman yığını, empedans, stencil,
+röntgen, parçaya özel uyarılar): [hardware/URETIM_NOTLARI.md](../hardware/URETIM_NOTLARI.md).
+Bu dosya Gerber paketine de konur.
 
 ## 9.8 3D görünüm
 
@@ -201,7 +210,7 @@ Malzeme listesi şematikten üretilir: [hardware/kicad/](../hardware/kicad/).
   Fareyle döndürün, tekerlekle yakınlaştırın. Düğmeler: İzometrik / Üst / Alt / Bileşenler.
 - Model, KiCad'in STEP çıktısından üretilen `tulpar.glb` dosyasıdır. Bakır, maske ve
   serigraf görünümü gerçek katmanlardan alınan dokularla (`top.png`, `bottom.png`) verilir.
-- RM3100, güç bobini L1 ve buzzer için KiCad kütüphanesinde 3D model yoktur.
+- RM3100 bobinleri ve ASIC'i, güç bobini ve buzzer için KiCad kütüphanesinde 3D model yoktur.
   Bunlar yalnızca ayak izi olarak görünür.
 - Tam mekanik model için KiCad'de **Dosya → Dışa Aktar → STEP** kullanılabilir.
 
@@ -212,7 +221,7 @@ cd hardware/pcbgen
 python3 build_pcb.py                   # şematikten yerleşim, kurallar, iç GND düzlemleri
 python3 fanout_bga.py /tmp/tulpar.dsn  # BGA ve GND ped çıkışları + Specctra DSN
 xvfb-run -a java -jar freerouting-1.9.0.jar -de /tmp/tulpar.dsn -do /tmp/tulpar.ses -mp 10 -mt 1
-python3 finish_pcb.py /tmp/tulpar.ses  # oturum + ECO + labirent tamamlama + uzunluk + GND + DRC
+python3 finish_pcb.py /tmp/tulpar.ses  # oturum + labirent tamamlama + uzunluk + GND + DRC
 python3 si_report.py                   # diferansiyel çift / grup uzunlukları
 ./export_fab.sh                        # Gerber, delik, dizgi, PDF
 OCC_PYTHON=<cadquery-ocp kurulu python> python3 make_3d.py   # GLB + dokular
@@ -236,20 +245,20 @@ tools/run_tests.sh                       # tasarım, PCB, üretim, 3D, firmware 
 tools/run_tests.sh <ardupilot-kaynak>    # + ArduPilot SITL uçuş testi
 ```
 
-[tests/test_tulpar.py](../tests/test_tulpar.py) 22 test içerir:
+[tests/test_tulpar.py](../tests/test_tulpar.py) 25 test içerir:
 
 | Grup | Denetlenen |
 |---|---|
 | Şematik | Elektriksel denetim (`check.py`) |
 | PCB–şematik uyumu | Tüm parçalar kartta, ayak izleri ve ped ağları şematikle aynı |
 | PCB kuralları | DRC hatası 0, bağlanmamış 0, 116×86 mm, 8 katman, GND düzlemleri dolu |
-| Yerleşim | Kristal–FMU, pusula–manyetik kaynaklar, barometre ayrımı |
+| Yerleşim | Kristal–FMU, pusula bobinleri–manyetik kaynaklar, pusula bobin yön/polaritesi, barometre ayrımı |
 | Sinyal bütünlüğü | `si_report.py` sınırları |
-| Üretim dosyaları | 14 Gerber katmanı, biçim, kenar ölçüsü, karttan güncel mi, delik sayısı, zip, dizgi/BOM |
+| Üretim dosyaları | 14 Gerber katmanı, biçim, kenar ölçüsü, karttan güncel mi, delik sayısı, zip, dizgi/BOM, montaj BOM'u (kapsam + kondansatör gerilimi), zip'te üretim notları |
 | 3D | GLB geçerli |
 | Firmware | SHA256, APJ kart kimliği ve imajı, gömülü `defaults.parm`, bootloader boyutu |
 
-Son çalıştırma: **22/22 geçti**, SI tümü ✅. SITL sonuçları için [10. bölüm](10-firmware.md)'e bakın.
+Son çalıştırma: **25/25 geçti**, SI tümü ✅. SITL sonuçları için [10. bölüm](10-firmware.md)'e bakın.
 
 Bu testler tasarım ve dosya düzeyindedir. Kartın gerçekten çalıştığını
 (güç, sensörler, iletişim, uçuş) yalnızca üretilmiş kartta,

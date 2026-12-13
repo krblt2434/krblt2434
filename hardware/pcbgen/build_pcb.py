@@ -66,7 +66,11 @@ FLOORPLAN = [
     # sensörler (ısıtıcılı IMU adası, güç bölümünden uzak)
     ('ICM-45686', 0, 64, 18, 0), ('ICM-42688-P', 0, 69, 18, 0), ('BMI088', 0, 74.5, 18, 0),
     ('ICP-20100', 0, 64, 44, 0), ('BMP581', 0, 97, 74, 0), ('ATECC608B-SSHDA', 0, 76, 44, 0),
-    ('RM3100', 0, 93, 56, 0), ('AO3400A', 0, 69, 25, 0),
+    ('AO3400A', 0, 69, 25, 0),
+    # RM3100: MagI2C + bobinler (PNI kılavuzu şekil 4-4, NED; kartın ileri yönü +x).
+    # Sen-XY-f 0 = X bobini: 1. ped (DRVP) arkada. Sen-XY-f 1 = Y bobini, 270°: 1. ped solda (-y).
+    ('RM3100', 0, 93, 56, 0), ('Sen-XY-f', 0, 100.5, 52.5, 0), ('Sen-XY-f', 1, 106.5, 57, 270),
+    ('Sen-Z-f', 0, 100.5, 57.5, 0),
     # Ethernet
     ('LAN8742AI-CZ', 0, 22, 50, 0), ('25MHz', 0, 24, 42, 0), ('HX1188NL', 0, 14, 60, 90),
     ('AO3401A', 6, 29, 46, 0),
@@ -314,6 +318,38 @@ def main():
         fp.SetPosition(P(best[0] + ox, best[1] + oy))
         rects.append((ref, bbox_mm(fp, 0.3)))
         placed[ref] = fp
+
+    # --- diferansiyel çiftin seri dirençleri yan yana ------------------------
+    # USB D+ direnci, D- direncinin hemen yanına alınır (iki hattın uzunluğu eşit kalsın).
+    def ref_on_nets(a, b):
+        for ref in placed:
+            my = {n for (r, _), n in pin_net.items() if r == ref}
+            if my == {a, b}:
+                return ref
+    for pos_nets, neg_nets in ((('USB_DP', 'USB_CONN_DP'), ('USB_DM', 'USB_CONN_DM')),):
+        rp, rn = ref_on_nets(*pos_nets), ref_on_nets(*neg_nets)
+        if not (rp and rn):
+            continue
+        fp = fps[rp]['fpobj']
+        rects = [(r, b) for r, b in rects if r != rp]
+        nb = dict(rects)[rn]
+        nfp = fps[rn]['fpobj']
+        fp.SetOrientationDegrees(nfp.GetOrientationDegrees())
+        cx, cy = pcbnew.ToMM(nfp.GetPosition().x) - OX, pcbnew.ToMM(nfp.GetPosition().y) - OY
+        done = False
+        cands = sorted(((i * 0.25, j * 0.25) for i in range(-40, 41) for j in range(-40, 41) if i or j),
+                       key=lambda d: (math.hypot(*d), abs(d[0])))     # en yakın, önce dikey komşu
+        for dx, dy in cands:
+            fp.SetPosition(P(cx + dx, cy + dy))
+            bb = bbox_mm(fp, 0.3)
+            if bb[0] < 1 or bb[1] < 1 or bb[2] > BW - 1 or bb[3] > BH - 1:
+                continue
+            if not any(overlap(bb, o) for _, o in rects):
+                rects.append((rp, bb))
+                done = True
+                break
+        if not done:
+            sys.exit(f'{rp}, {rn} yanına yerleştirilemedi')
 
     # --- kart kenarı, montaj delikleri --------------------------------------
     edge = pcbnew.PCB_SHAPE(board)

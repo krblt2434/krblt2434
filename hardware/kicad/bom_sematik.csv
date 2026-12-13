@@ -3,13 +3,13 @@ Adet,Deger,Footprint,Sembol,Referanslar
 45,100n,Capacitor_SMD:C_0402_1005Metric,Device:C,C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13 C19 C23 C24 C25 C26 C28 C29 C31 C32 C34 C36 C37 C39 C40 C46 C51 C54 C72 C73 C74 C75 C81 C82 C83 C84 C85 C92 C94 C95 C97 C98 C100
 5,4.7u,Capacitor_SMD:C_0603_1608Metric,Device:C,C14 C15 C66 C76 C86
 6,2.2u,Capacitor_SMD:C_0603_1608Metric,Device:C,C16 C17 C58 C60 C62 C64
-16,1u,Capacitor_SMD:C_0402_1005Metric,Device:C,C18 C27 C30 C33 C35 C38 C50 C55 C57 C59 C61 C63 C68 C77 C87 C89
+15,1u,Capacitor_SMD:C_0402_1005Metric,Device:C,C18 C27 C30 C33 C35 C50 C55 C57 C59 C61 C63 C68 C77 C87 C89
 4,10n,Capacitor_SMD:C_0402_1005Metric,Device:C,C20 C78 C101 C102
 2,10p,Capacitor_SMD:C_0402_1005Metric,Device:C,C21 C22
-4,10u,Capacitor_SMD:C_0805_2012Metric,Device:C,C41 C42 C43 C56
+5,10u,Capacitor_SMD:C_0805_2012Metric,Device:C,C38 C41 C42 C43 C56
 6,22u,Capacitor_SMD:C_0805_2012Metric,Device:C,C44 C45 C52 C53 C69 C70
 2,4.7u/100V,Capacitor_SMD:C_1206_3216Metric,Device:C,C47 C48
-1,100n,Capacitor_SMD:C_0603_1608Metric,Device:C,C49
+1,100n/100V,Capacitor_SMD:C_0603_1608Metric,Device:C,C49
 3,1n,Capacitor_SMD:C_0402_1005Metric,Device:C,C65 C67 C71
 2,12p,Capacitor_SMD:C_0402_1005Metric,Device:C,C79 C80
 1,470n,Capacitor_SMD:C_0402_1005Metric,Device:C,C88
@@ -51,33 +51,37 @@ Adet,Deger,Footprint,Sembol,Referanslar
 1,DEBUG,Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal,Connector_Generic:Conn_01x06,J24
 1,CAN1_TERM,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,Jumper:SolderJumper_2_Open,JP1
 1,CAN2_TERM,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,Jumper:SolderJumper_2_Open,JP2
-1,22uH 2A,Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm,Device:L,L1
+2,Sen-XY-f,tulpar:PNI_Sen-XY-f,tulpar:Sen-XY-f,L1 L2
+1,Sen-Z-f,tulpar:PNI_Sen-Z-f,tulpar:Sen-Z-f,L3
+1,22uH 2A,Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm,Device:L,L4
 2,AO3400A,Package_TO_SOT_SMD:SOT-23,Transistor_FET:AO3400A,Q1 Q9
 7,AO3401A,Package_TO_SOT_SMD:SOT-23,Transistor_FET:AO3401A,Q2 Q3 Q4 Q5 Q6 Q7 Q8
-33,10k,Resistor_SMD:R_0402_1005Metric,Device:R,R1 R5 R6 R7 R8 R10 R11 R12 R13 R33 R34 R35 R36 R37 R43 R51 R53 R54 R55 R58 R59 R60 R74 R75 R76 R77 R78 R79 R81 R88 R91 R111 R112
-8,1k,Resistor_SMD:R_0402_1005Metric,Device:R,R2 R3 R4 R56 R61 R62 R63 R110
+33,10k,Resistor_SMD:R_0402_1005Metric,Device:R,R1 R5 R6 R7 R8 R10 R11 R12 R13 R40 R41 R42 R43 R44 R50 R58 R60 R61 R62 R65 R66 R67 R81 R82 R83 R84 R85 R86 R88 R95 R98 R118 R119
+8,1k,Resistor_SMD:R_0402_1005Metric,Device:R,R2 R3 R4 R63 R68 R69 R70 R117
 1,4.7k,Resistor_SMD:R_0402_1005Metric,Device:R,R9
-8,2.2k,Resistor_SMD:R_0402_1005Metric,Device:R,R14 R15 R16 R17 R106 R107 R108 R109
-1,100,Resistor_SMD:R_0402_1005Metric,Device:R,R18
-14,100k,Resistor_SMD:R_0402_1005Metric,Device:R,R19 R22 R38 R40 R44 R45 R46 R47 R48 R49 R50 R52 R72 R113
-2,33 1W,Resistor_SMD:R_2512_6332Metric,Device:R,R20 R21
-2,20k,Resistor_SMD:R_0402_1005Metric,Device:R,R23 R39
-3,787k,Resistor_SMD:R_0402_1005Metric,Device:R,R24 R27 R30
-3,52.3k,Resistor_SMD:R_0402_1005Metric,Device:R,R25 R28 R31
-3,169k,Resistor_SMD:R_0402_1005Metric,Device:R,R26 R29 R32
-1,23.2k,Resistor_SMD:R_0402_1005Metric,Device:R,R41
-1,200k,Resistor_SMD:R_0402_1005Metric,Device:R,R42
-1,30k,Resistor_SMD:R_0402_1005Metric,Device:R,R57
-11,22,Resistor_SMD:R_0402_1005Metric,Device:R,R64 R65 R66 R67 R68 R69 R70 R71 R96 R97 R100
-1,12.1k,Resistor_SMD:R_0402_1005Metric,Device:R,R73
-1,1.5k,Resistor_SMD:R_0402_1005Metric,Device:R,R80
-4,49.9,Resistor_SMD:R_0402_1005Metric,Device:R,R82 R83 R84 R85
-2,75,Resistor_SMD:R_0402_1005Metric,Device:R,R86 R87
-4,60.4,Resistor_SMD:R_0402_1005Metric,Device:R,R89 R90 R92 R93
-2,5.1k,Resistor_SMD:R_0402_1005Metric,Device:R,R94 R95
-1,22k,Resistor_SMD:R_0402_1005Metric,Device:R,R98
-1,33k,Resistor_SMD:R_0402_1005Metric,Device:R,R99
-5,47k,Resistor_SMD:R_0402_1005Metric,Device:R,R101 R102 R103 R104 R105
+1,33k 1%,Resistor_SMD:R_0402_1005Metric,Device:R,R14
+6,121R 1%,Resistor_SMD:R_0402_1005Metric,Device:R,R15 R16 R17 R18 R19 R20
+8,2.2k,Resistor_SMD:R_0402_1005Metric,Device:R,R21 R22 R23 R24 R113 R114 R115 R116
+1,100,Resistor_SMD:R_0402_1005Metric,Device:R,R25
+14,100k,Resistor_SMD:R_0402_1005Metric,Device:R,R26 R29 R45 R47 R51 R52 R53 R54 R55 R56 R57 R59 R79 R120
+2,33 1W,Resistor_SMD:R_2512_6332Metric,Device:R,R27 R28
+2,20k,Resistor_SMD:R_0402_1005Metric,Device:R,R30 R46
+3,787k,Resistor_SMD:R_0402_1005Metric,Device:R,R31 R34 R37
+3,52.3k,Resistor_SMD:R_0402_1005Metric,Device:R,R32 R35 R38
+3,169k,Resistor_SMD:R_0402_1005Metric,Device:R,R33 R36 R39
+1,23.2k,Resistor_SMD:R_0402_1005Metric,Device:R,R48
+1,200k,Resistor_SMD:R_0402_1005Metric,Device:R,R49
+1,30k,Resistor_SMD:R_0402_1005Metric,Device:R,R64
+11,22,Resistor_SMD:R_0402_1005Metric,Device:R,R71 R72 R73 R74 R75 R76 R77 R78 R103 R104 R107
+1,12.1k,Resistor_SMD:R_0402_1005Metric,Device:R,R80
+1,1.5k,Resistor_SMD:R_0402_1005Metric,Device:R,R87
+4,49.9,Resistor_SMD:R_0402_1005Metric,Device:R,R89 R90 R91 R92
+2,75,Resistor_SMD:R_0402_1005Metric,Device:R,R93 R94
+4,60.4,Resistor_SMD:R_0402_1005Metric,Device:R,R96 R97 R99 R100
+2,5.1k,Resistor_SMD:R_0402_1005Metric,Device:R,R101 R102
+1,22k,Resistor_SMD:R_0402_1005Metric,Device:R,R105
+1,33k,Resistor_SMD:R_0402_1005Metric,Device:R,R106
+5,47k,Resistor_SMD:R_0402_1005Metric,Device:R,R108 R109 R110 R111 R112
 1,HX1188NL,Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm,tulpar:HX1188NL,T1
 1,FMU_BOOT0,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP1
 1,nARMED,TestPoint:TestPoint_Pad_D1.0mm,Connector:TestPoint,TP2
@@ -87,10 +91,10 @@ Adet,Deger,Footprint,Sembol,Referanslar
 1,FM25V02A-DGTR,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,tulpar:FM25V02A,U2
 1,ICM-45686,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,tulpar:ICM-45686,U3
 1,ICM-42688-P,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,tulpar:ICM-42688-P,U4
-1,BMI088,tulpar:Bosch_LGA-16_3x4.5mm_P0.5mm,tulpar:BMI088,U5
-1,ICP-20100,tulpar:LGA-10_2x2mm_P0.5mm,tulpar:ICP-20100,U6
-1,BMP581,tulpar:LGA-10_2x2mm_P0.5mm,tulpar:BMP581,U7
-1,RM3100,tulpar:PNI_RM3100_Module,tulpar:RM3100_MODULE,U8
+1,BMI088,tulpar:Bosch_LGA-16_4.5x3mm_P0.5mm_ClockwisePinNumbering,tulpar:BMI088,U5
+1,ICP-20100,tulpar:TDK_LGA-10_2x2mm_P0.5mm,tulpar:ICP-20100,U6
+1,BMP581,tulpar:Bosch_LGA-10_2x2mm_P0.5mm,tulpar:BMP581,U7
+1,RM3100,tulpar:PNI_MagI2C_MLF-28_4x4mm_P0.4mm,tulpar:RM3100_MagI2C,U8
 1,ATECC608B-SSHDA,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Security:ATECC608B-SSHDA,U9
 1,LTC4417IUF,Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm,Power_Management:LTC4417IUF,U10
 1,LMR36510ADDA,Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias,Regulator_Switching:LMR36510ADDA,U11

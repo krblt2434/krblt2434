@@ -136,14 +136,43 @@ class Yerlesim(unittest.TestCase):
         self.assertLess(dist(y1.GetPosition(), osc[0].GetPosition()), 5.0)
 
     def test_pusula_manyetik_kaynaklardan_uzak(self):
-        mag = fp_by_value('RM3100')[0].GetPosition()
+        # RM3100'ün algılayıcıları üç bobindir (Sen-XY-f x2, Sen-Z-f)
+        coils = fp_by_value('Sen-XY-f') + fp_by_value('Sen-Z-f')
+        self.assertEqual(len(coils), 3)
         heater = [f for f in board().GetFootprints()
                   if any(p.GetNetname() == 'HEATER_D' for p in f.Pads()) and f.GetReference().startswith('Q')]
         self.assertTrue(heater)
-        for f in heater:
-            self.assertGreaterEqual(dist(mag, f.GetPosition()), 15.0, f.GetReference())
-        l1 = board().FindFootprintByReference('L1')
-        self.assertGreaterEqual(dist(mag, l1.GetPosition()), 15.0)
+        buck = fp_by_value('22uH 2A')
+        self.assertEqual(len(buck), 1)
+        for c in coils:
+            for f in heater + buck:
+                self.assertGreaterEqual(dist(c.GetPosition(), f.GetPosition()), 15.0,
+                                        f'{c.GetReference()} - {f.GetReference()}')
+
+    def test_pusula_bobin_yonleri(self):
+        """RM3100 kılavuzu şekil 4-4 (NED): X bobini kartın x ekseninde, Y bobini y ekseninde;
+        her bobinin 1. pedi DRVP (Z'de DRVN, kutup işareti) düğümüne bağlı."""
+        xy = sorted(fp_by_value('Sen-XY-f'), key=lambda f: f.GetReference())
+        nets = {f.GetReference(): {p.GetNumber(): p.GetNetname() for p in f.Pads() if p.GetNumber()} for f in xy}
+        by_axis = {}
+        for f in xy:
+            n1 = nets[f.GetReference()]['1']
+            by_axis[n1[4]] = f
+            self.assertTrue(n1.endswith('P') and nets[f.GetReference()]['2'].endswith('N'))
+        self.assertEqual(set(by_axis), {'X', 'Y'})
+
+        def pads12(f):
+            d = {p.GetNumber(): p.GetPosition() for p in f.Pads() if p.GetNumber()}
+            return d['1'], d['2']
+        a, b = pads12(by_axis['X'])          # X: 1. ped arkada (-x), 2. ped önde (+x)
+        self.assertLess(a.x, b.x)
+        self.assertEqual(a.y, b.y)
+        a, b = pads12(by_axis['Y'])          # Y: 1. ped solda (kart görünüşünde -y), 2. ped sağda
+        self.assertLess(a.y, b.y)
+        self.assertEqual(a.x, b.x)
+        z = fp_by_value('Sen-Z-f')[0]
+        zn = {p.GetNumber(): p.GetNetname() for p in z.Pads() if p.GetNumber()}
+        self.assertEqual((zn['1'], zn['2']), ('MAG_ZN', 'MAG_ZP'))
 
     def test_barometreler_ayri(self):
         a = fp_by_value('ICP-20100')[0].GetPosition()
@@ -222,6 +251,34 @@ class UretimDosyalari(unittest.TestCase):
         self.assertEqual(sorted(set(pos) - bom_refs), [], 'BOM dışı parça')
         for ref, r in pos.items():
             self.assertEqual(r['Val'], board().FindFootprintByReference(ref).GetValue(), ref)
+
+
+    def test_montaj_bom(self):
+        """Montaj BOM'u kartı eksiksiz kapsar; kondansatör gerilimleri ağa uygundur."""
+        import csv
+        rows = list(csv.DictReader(open(os.path.join(FAB, 'tulpar_bom_montaj.csv'), encoding='utf-8')))
+        refs = [r for row in rows for r in row['Referanslar'].split()]
+        self.assertEqual(len(refs), len(set(refs)), 'BOM\'da tekrar eden referans')
+        fps = {f.GetReference() for f in board().GetFootprints()}
+        self.assertEqual(sorted(fps ^ set(refs)), [], 'BOM ile kart farklı')
+        volt = {r: row['Gerilim_min'] for row in rows for r in row['Referanslar'].split()}
+
+        def v(s):
+            return float(s.rstrip('V').replace('k', '')) * (1000 if 'k' in s else 1)
+        for f in board().GetFootprints():
+            ref = f.GetReference()
+            if not ref.startswith('C'):
+                continue
+            nets = {p.GetNetname() for p in f.Pads()}
+            self.assertTrue(volt[ref], ref + ' gerilim değeri yok')
+            if 'VBAT3' in nets:
+                self.assertGreaterEqual(v(volt[ref]), 100, ref)
+            if nets & {'VDD_5V_IN', '+5V_HIPOWER', '+5V_PERIPH'}:
+                self.assertGreaterEqual(v(volt[ref]), 10, ref)
+
+    def test_uretim_notlari_pakette(self):
+        with zipfile.ZipFile(os.path.join(FAB, 'tulpar_gerber.zip')) as z:
+            self.assertIn('URETIM_NOTLARI.md', z.namelist())
 
 
 class Model3D(unittest.TestCase):

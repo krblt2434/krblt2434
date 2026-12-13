@@ -16,7 +16,7 @@
 
 PDF çıktısı: [`hardware/tulpar_sematik.pdf`](../hardware/tulpar_sematik.pdf)
 
-**Özet:** 308 bileşen, 107 BOM kalemi, 244 bağlı ağ, 147 sayfalar arası ağ.
+**Özet:** 318 bileşen, 111 BOM kalemi, 257 bağlı ağ, 147 sayfalar arası ağ.
 
 ## 8.2 Çizim biçimi
 
@@ -51,22 +51,27 @@ Güncel sonuç: **hatasız**. Denetleyici, kasıtlı olarak bozulmuş bir kopya 
 
 Pin numaraları ve topları KiCad resmi kütüphanesinden gelen parçalar (STM32H753IIKx, STM32F103C8Tx, LAN8742A, LTC4417, LMR36510, TLV757, AP22814B, TPS3808, ATECC608B, TJA1051T/3 ≡ TCAN1044V, USB-C, microSD) güvenilirdir.
 
-Aşağıdaki maddeler ise **PCB siparişinden önce üretici datasheet'i ile mutlaka karşılaştırılmalıdır**:
+Özel semboller üretici belgeleriyle şöyle karşılaştırıldı:
 
-| Parça / devre | Doğrulanacak |
-|---|---|
-| ICM-45686 | Özel sembol. Pin numaraları ICM-42688-P yerleşimi varsayılarak girildi (DS-000577). |
-| ICM-42688-P | Özel sembol. RESV pinlerinin GND/NC durumu (DS-000347). |
-| BMI088 | Özel sembol. Pin tablosu (BST-BMI088-DS001 bölüm 7). |
-| ICP-20100 | Özel sembol. Pin numaraları doğrulanmadı; footprint özel çizilmeli (DS-000186). |
-| BMP581 | Özel sembol. BMP390 yerleşimi varsayıldı (BST-BMP581-DS004). |
-| RM3100 | Mantıksal blok. PNI entegrasyon kılavuzundaki ASIC + 3 bobin şemasıyla açılmalı. |
-| TPS22918 | Özel sembol. Pin tablosu (SLVSD76). |
-| HX1188NL | Özel sembol. Pin numaraları ve PHY tarafı orta uç bağlantısı. |
-| LTC4417 | EN, ~SHDN, CAS ve HYS bağlantıları datasheet'teki "Typical Application" ile karşılaştırılmalı. |
-| LAN8742A | TX/RX hatlarındaki 49,9 Ω çekme dirençleri ve orta uç beslemesi (AN8.13 referans tasarımı). |
-| LTC4417 yolları | AO3401A (SOT-23, 4 A) kanal başına ~2 A'ya uygundur. Daha yüksek akım için PowerPAK P-MOSFET seçilmeli. |
-| STM32H753 | VCAP kondansatörleri ve SMPS/LDO besleme modu (H753'te yalnızca LDO) AN5419 ile kontrol edilmeli. |
+| Parça | Kaynak | Sonuç |
+|---|---|---|
+| BMI088 | KiCad resmi BMI088 sembolü ve ayak izi | **Düzeltildi:** pin 2 NC değil GNDA (GND'ye bağlandı). Ayak izi yanlıştı (6+2 pad, ters numaralama); resmi `Bosch_LGA-16_4.5x3mm…ClockwisePinNumbering` ile değiştirildi |
+| ICM-42688-P | KiCad resmi IIM-42652 sembolü (aynı kalıp, DS-000440) | Pinler aynı. **Düzeltildi:** pin 7 GND'ye bağlandı |
+| BMP581 | BST-BMP581-DS004 tablo 28, şekil 30, bölüm 8.2 | **Düzeltildi:** pin 1 VDDIO / pin 2 SCK terslenmişti. Ayak izi datasheet'e göre yeniden çizildi (3-2-3-2 düzen, ped 0,25×0,275 + 25 µm). Adres 0x46 (SDO = GND) hwdef ile uyumlu |
+| ICP-20100 | DS-000416 tablo 18, şekil 9 ve 19 | **Düzeltildi:** pin dizilimi tümüyle farklıydı (1 CSB, 2 SCL, 3 VSS, 4 SDA, 5 VDD, 6 SDO/AD0, 7 INT, 8-9 RESV→GND, 10 VDDIO). Ayak izi yeniden çizildi. AD0 VDDIO'ya alındı: adres 0x64 (hwdef ile uyumlu; önceki şemada 0x63 olurdu) |
+| RM3100 | PNI RM3100 kılavuzu Doc 1017252 r06 | **Yeniden tasarlandı:** yer tutucu "modül" kaldırıldı. MagI2C ASIC (MLF-28) + 2× Sen-XY-f + Sen-Z-f, 6× 121 Ω bias direnci, 33 kΩ REXT, 10 µF + 100 nF (şekil 4-2). Bobin yönleri şekil 4-4 NED düzenine göre (X ileri = kart +x). Ayak izleri şekil 3-3, 3-6, 3-7'den. Adres 0x20 |
+| TPS22918 | KiCad resmi TPS22917DBV sembolü (aynı DBV pin dizilimi) | Pinler aynı |
+| LTC4417, LAN8742A, STM32H753 | Resmi semboller | Pinler doğru. Devre değerleri (EN/HYS, 49,9 Ω, VCAP) uygulama notlarıyla gözden geçirilmeli |
+| **ICM-45686** | Yalnızca ürün tanıtımı (PB-000109) yüklendi; pin tablosu yok | **Açık:** ICM-42688-P ile aynı pin dizilimi varsayıldı. DS-000577 tam datasheet'i ile doğrulanmalı |
+| **HX1188NL** | Resmi sembol yok | **Açık:** H1102NL sınıfı 16 pin dizilimi varsayıldı (1 TD+, 2 CT, 3 TD−, 6 RD+, 7 CT, 8 RD−, 9 RX−, 10 CT, 11 RX+, 14 TX−, 15 CT, 16 TX+). Pulse datasheet'i ile doğrulanmalı |
+
+Notlar:
+- RM3100 Z bobininin kutup işareti, 1. pedin (ZDRVN düğümü) yanındadır. Ters
+  takılırsa Z ekseni aynalanır ve bu yazılımla düzeltilemez. Dizgi sonrası
+  görsel kontrol listesinde yer almalıdır.
+- IMU ve pusula eksenlerinin kart eksenine göre yönü (hwdef `ROTATION_*`) ilk
+  çalıştırmada ArduPilot'un ivmeölçer ve pusula kalibrasyonuyla doğrulanmalıdır
+  ([7. bölüm](07-test-ve-dogrulama.md)).
 
 ## 8.5 Sıradaki adım: PCB
 
