@@ -352,7 +352,7 @@ def main():
     ds.m_ViasMinSize = MM(0.4)
     ds.m_MinThroughDrill = MM(0.2)
     ds.m_ViasMinAnnularWidth = MM(0.1)
-    ds.m_HoleClearance = MM(0.2)
+    ds.m_HoleClearance = MM(0.15)   # USB-C (J2) kütüphane ayak izi 0,194 mm
     ds.m_HoleToHoleMin = MM(0.25)
     ds.m_CopperEdgeClearance = MM(0.3)
     ns = ds.m_NetSettings

@@ -75,7 +75,7 @@ def import_ses(board, path):
                 t.SetLayer(layer); t.SetNet(ni)
                 board.Add(t); stats['tracks'] += 1
         for v in find(net, 'via'):
-            m = re.match(r'Via\[0-5\]_(\d+):(\d+)_um', v[1])
+            m = re.match(r'Via\[0-\d+\]_(\d+):(\d+)_um', v[1])
             pos = pt(v[2], v[3])
             if (pos.x, pos.y) in fixed_vias:
                 continue
@@ -235,6 +235,9 @@ def main(ses):
     for item in old_zones + old_tracks:
         board.Remove(item)
     st = import_ses(board, ses)
+    import tune_lengths                          # uzunluk eşleme (serpantin)
+    for line in tune_lengths.tune(board):
+        print('uzunluk:', line)
     outer_gnd(board)
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())

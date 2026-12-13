@@ -35,6 +35,98 @@ def relax_rail_clearance():
         json.dump(pro, f, indent=2)
 
 
+def fanout_gnd(board, net='GND', via_d=0.45, via_drill=0.2, gap=0.15):
+    """Her GND SMD pedinin yanına kısa izle bir GND viası koyar (U1 hariç).
+
+    Router'ın iç GND düzlemine bağlantı için uğraşmasını önler. Aday konumlar ped
+    kenarından 8 yönde, iki halkada aranır; başka ağların pedlerine, vialara,
+    kenara ve yasak alanlara yeterli aralık bırakan ilk konum seçilir."""
+    gnd = board.FindNet(net)
+    r = MM(via_d / 2)
+    g = MM(gap)
+    edge = board.GetBoardEdgesBoundingBox()
+    margin = MM(0.6)
+    others = []                                   # (bbox, ağ)
+    for p in board.GetPads():
+        others.append((p.GetBoundingBox(), p.GetNetname(), p))
+    vias = [(t.GetPosition().x, t.GetPosition().y, t.GetWidth() // 2)
+            for t in board.Tracks() if t.GetClass() == 'PCB_VIA']
+    keep = [z.Outline() for fp in board.GetFootprints() for z in fp.Zones()
+            if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+    keep += [z.Outline() for z in board.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+
+    def rect_d(px, py, bb):
+        dx = max(bb.GetLeft() - px, 0, px - bb.GetRight())
+        dy = max(bb.GetTop() - py, 0, py - bb.GetBottom())
+        return (dx * dx + dy * dy) ** 0.5
+
+    def ok_point(x, y, own):
+        if not (edge.GetLeft() + margin < x < edge.GetRight() - margin and
+                edge.GetTop() + margin < y < edge.GetBottom() - margin):
+            return False
+        for bb, n, p in others:
+            if p is own:
+                continue
+            need = r + g + (0 if n == net else MM(0.05))
+            if rect_d(x, y, bb) < need:
+                return False
+        for vx, vy, vr in vias:
+            if (vx - x) ** 2 + (vy - y) ** 2 < (vr + r + MM(0.2)) ** 2:
+                return False
+        pts = [pcbnew.VECTOR2I(x + dx, y + dy) for dx, dy in
+               ((0, 0), (r, 0), (-r, 0), (0, r), (0, -r))]
+        return not any(k.Contains(q) for k in keep for q in pts)
+
+    def ok_segment(a, b, own, half_w):
+        steps = max(2, int(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 / MM(0.05)))
+        for i in range(steps + 1):
+            x = a[0] + (b[0] - a[0]) * i / steps
+            y = a[1] + (b[1] - a[1]) * i / steps
+            for bb, n, p in others:
+                if p is own or n == net:
+                    continue
+                if rect_d(x, y, bb) < half_w + g:
+                    return False
+        return True
+
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (0.7071, 0.7071), (-0.7071, 0.7071),
+            (0.7071, -0.7071), (-0.7071, -0.7071)]
+    placed = failed = 0
+    for fp in board.GetFootprints():
+        if fp.GetReference() == 'U1':
+            continue
+        for p in fp.Pads():
+            if p.GetNetname() != net or p.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+                continue
+            layer = pcbnew.F_Cu if p.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu
+            bb = p.GetBoundingBox()
+            cx, cy = p.GetPosition().x, p.GetPosition().y
+            hw, hh = bb.GetWidth() // 2, bb.GetHeight() // 2
+            w = min(MM(0.3), max(MM(0.15), min(hw, hh)))
+            done = False
+            for extra in (MM(0.0), MM(0.25), MM(0.5)):
+                for dx, dy in dirs:
+                    reach = abs(dx) * hw + abs(dy) * hh + r + g + extra
+                    x, y = int(cx + dx * reach), int(cy + dy * reach)
+                    if ok_point(x, y, p) and ok_segment((cx, cy), (x, y), p, w // 2):
+                        t = pcbnew.PCB_TRACK(board)
+                        t.SetStart(pcbnew.VECTOR2I(cx, cy)); t.SetEnd(pcbnew.VECTOR2I(x, y))
+                        t.SetWidth(w); t.SetLayer(layer); t.SetNet(gnd); t.SetLocked(True)
+                        board.Add(t)
+                        v = pcbnew.PCB_VIA(board)
+                        v.SetPosition(pcbnew.VECTOR2I(x, y)); v.SetWidth(MM(via_d))
+                        v.SetDrill(MM(via_drill)); v.SetNet(gnd); v.SetLocked(True)
+                        board.Add(v)
+                        vias.append((x, y, r))
+                        placed += 1; done = True
+                        break
+                if done:
+                    break
+            if not done:
+                failed += 1
+    return placed, failed
+
+
 def main(dsn):
     relax_rail_clearance()
     board = pcbnew.LoadBoard(PCB)
@@ -74,6 +166,8 @@ def main(dsn):
         v.SetNet(p.GetNet()); v.SetLocked(True)
         board.Add(v)
         count += 1
+    placed, failed = fanout_gnd(board)
+    print(f'{placed} GND ped viası eklendi ({failed} pedde yer bulunamadı)')
     board.BuildConnectivity()
     board.Save(PCB)
     ok = pcbnew.ExportSpecctraDSN(board, dsn)
