@@ -2,7 +2,7 @@
 """FMU BGA'sı (U1, UFBGA176, 0,65 mm adım) için dogbone çıkışları ekler ve
 Freerouting'e verilecek Specctra DSN dosyasını yazar.
 
-Otomatik yol bulucu yoğun BGA'dan çıkışta zorlanır. Bu betik, dış iki halka
+Otomatik yol bulucu yoğun BGA'dan çıkışta zorlanır. Bu betik, en dış halka
 dışındaki her pede ve tüm GND/3V3 pedlerine, dört ped arasındaki boşluğa
 0,4/0,2 mm bir via ile kısa bir çapraz iz koyar. Via yönü pedin bulunduğu
 çeyreğe göre dışarı doğrudur. Çıkışlar kilitlenir; DSN'de "protect" olarak
@@ -150,8 +150,8 @@ def main(dsn):
             continue
         ix, iy = xs.index(p.GetPosition().x), ys.index(p.GetPosition().y)
         ring = min(ix, iy, n - 1 - ix, n - 1 - iy)
-        if ring < 2 and net not in POWER:
-            continue                      # dış iki halka üst katmandan çıkar
+        if ring < 1 and net not in POWER:
+            continue                      # yalnızca en dış halka üst katmandan çıkar
         dx = -half if ix < mid else half
         dy = -half if iy < mid else half
         pos = p.GetPosition()

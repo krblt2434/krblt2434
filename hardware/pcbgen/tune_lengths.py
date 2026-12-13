@@ -170,7 +170,7 @@ def tune(board, rounds=4):
                 short = p if a < b else n
                 work.append((short, abs(a - b) - lim / 2))
         for _n, nets, lim, _longest in si_report.GROUPS:
-            vals = {x: L.get(x, 0) for x in nets if L.get(x, 0) > 0}
+            vals = {x: si_report.length(L, x) for x in nets if si_report.length(L, x) > 0}
             if not vals:
                 continue
             top = max(vals.values())
@@ -180,6 +180,7 @@ def tune(board, rounds=4):
         if not work:
             break
         for net, add in work:
+            net = net.split('+')[0]                 # seri bölünmüş hatta ilk parçayı uzat
             remaining = add
             # Büyük farklar birkaç menderese bölünür
             while remaining > TOL:

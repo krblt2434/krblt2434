@@ -33,7 +33,8 @@ PAIRS = [  # (ad, p, n, en fazla fark mm)
 GROUPS = [  # (ad, ağlar, en fazla fark mm, en uzun mm)
     ('RMII', ['ETH_RMII_REF_CLK', 'ETH_RMII_TXD0', 'ETH_RMII_TXD1', 'ETH_RMII_TX_EN',
               'ETH_RMII_RXD0', 'ETH_RMII_RXD1', 'ETH_RMII_CRS_DV'], 30, 100),
-    ('SDMMC', ['SD_CLK', 'SD_CMD', 'SD_D0', 'SD_D1', 'SD_D2', 'SD_D3'], 30, 100),
+    # SD_CLK konnektör tarafında seri dirençle (R100) SD_CLK_CONN'a geçer: iki parça toplanır
+    ('SDMMC', ['SD_CLK+SD_CLK_CONN', 'SD_CMD', 'SD_D0', 'SD_D1', 'SD_D2', 'SD_D3'], 30, 100),
 ]
 
 
@@ -44,6 +45,11 @@ def net_lengths(board):
             continue
         out[t.GetNetname()] = out.get(t.GetNetname(), 0.0) + pcbnew.ToMM(t.GetLength())
     return out
+
+
+def length(L, name):
+    """'A+B' biçimindeki adlar seri elemanla bölünmüş tek hattır: uzunluklar toplanır."""
+    return sum(L.get(x, 0.0) for x in name.split('+'))
 
 
 def report(path=PCB):
@@ -60,7 +66,7 @@ def report(path=PCB):
         ok &= good
         lines.append(f'| {name} | {a:.1f} / {b:.1f} | {d:.1f} | ≤ {lim} | {"✅" if good else "❌"} |')
     for name, nets, lim, longest in GROUPS:
-        vals = [L.get(x, 0.0) for x in nets]
+        vals = [length(L, x) for x in nets]
         d = max(vals) - min(vals)
         good = d <= lim and max(vals) <= longest
         ok &= good
