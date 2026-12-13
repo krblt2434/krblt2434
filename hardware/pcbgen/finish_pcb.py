@@ -235,6 +235,9 @@ def main(ses):
     for item in old_zones + old_tracks:
         board.Remove(item)
     st = import_ses(board, ses)
+    import maze_route                            # router'ın bıraktığı son bağlantılar
+    for line in maze_route.route(board):
+        print('tamamlama:', line)
     import tune_lengths                          # uzunluk eşleme (serpantin)
     for line in tune_lengths.tune(board):
         print('uzunluk:', line)
