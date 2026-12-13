@@ -83,6 +83,33 @@ GCC > 10 algıladığında iki şey yapar: yerel ağaçta `CWARN`'a `-Wno-error=
 ekler ve `--disable-Werror` ile yapılandırır. Uçuşa hazır sürüm için ArduPilot'un
 önerdiği GCC 10 araç zinciri kullanılmalıdır.
 
+## 10.4.1 SITL testi
+
+[tools/sitl_test.py](../tools/sitl_test.py), ArduPilot SITL'de (Copter) Tulpar
+varsayılanlarıyla çalışır:
+
+1. SITL'i `copter.parm` + `TulparH7/defaults.parm` ile başlatır.
+2. Her parametreyi tek tek okur ve dosyadaki değerle karşılaştırır.
+3. GUIDED kipinde arm eder, 10 m kalkış yapar, LAND ile iner ve disarm eder.
+
+```bash
+tools/sitl_test.py <ardupilot-kaynak>      # ya da: tools/run_tests.sh <ardupilot-kaynak>
+```
+
+Son çalıştırma:
+
+| Adım | Sonuç |
+|---|---|
+| Varsayılan parametreler | 14/21 doğru. Kalan 7 parametre yalnızca gerçek kartta var (NET_* ağ ayarları, BRD_HEAT_TARG). SITL'de bulunmazlar, BİLGİ olarak raporlanır |
+| Kalkış öncesi denetim ve arm | ✅ |
+| 10 m kalkış | ✅ 9,0 m |
+| İniş ve disarm | ✅ |
+
+SITL, uçuş yazılımının Tulpar varsayılanlarıyla kalkış ve inişi bozmadan
+çalıştığını gösterir. Gerçek sensör, sürücü ve donanım davranışını
+doğrulamaz: bunlar kart üretildikten sonra [7. bölümdeki](07-test-ve-dogrulama.md)
+planla test edilir.
+
 ## 10.5 Kart kimliği
 
 `APJ_BOARD_ID 7300` yalnızca yerel geliştirme içindir. Resmi ArduPilot derlemelerine

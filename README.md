@@ -66,6 +66,13 @@ tools/validate_hwdef.sh            # ArduPilot'un gerekli kısmını geçici ola
 python3 tools/gen_pinmap.py        # hwdef değişince pin haritası dokümanını yeniler
 ```
 
+Testler (KiCad 7 gerekir; SITL için ArduPilot kaynak ağacı):
+
+```bash
+tools/run_tests.sh                 # şematik, PCB/DRC, SI, üretim dosyaları, 3D, firmware ikilileri
+tools/run_tests.sh ~/ardupilot      # + SITL'de varsayılan parametreler, arm, 10 m kalkış, iniş
+```
+
 ## Durum
 
 | Bileşen | Durum |
@@ -74,11 +81,12 @@ python3 tools/gen_pinmap.py        # hwdef değişince pin haritası dokümanın
 | ArduPilot hwdef (uygulama + bootloader) | ✅ ArduPilot hwdef işlemcisiyle doğrulandı |
 | Pin haritası, güç ağacı, BOM | ✅ Tamamlandı |
 | Şematik (KiCad 7, 6 sayfa, 308 bileşen) | ✅ Üretildi ve elektriksel denetimden geçti; [doğrulama listesi](docs/08-sematik.md#84-üretim-öncesi-doğrulama-listesi) açık |
-| PCB yerleşimi (116×86 mm, 6 katman) | ✅ [docs/09-pcb.md](docs/09-pcb.md) |
-| PCB yol çizimi | 🟡 Otomatik çizildi; 68 uç ve SI hatları (USB, CAN, RMII) elle tamamlanacak |
-| Üretim dosyaları (Gerber, delik, dizgi) | 🟡 Üretildi; yol çizimi tamamlanınca yeniden alınmalı |
+| PCB yerleşimi (116×86 mm, 8 katman) | ✅ [docs/09-pcb.md](docs/09-pcb.md) |
+| PCB yol çizimi | ✅ 0 bağlanmamış, 0 DRC hatası; USB/CAN/ETH/RMII/SDMMC uzunluk denetimi geçti ([9.5](docs/09-pcb.md#95-yol-çizimi)) |
+| Üretim dosyaları (Gerber, delik, dizgi) | ✅ [hardware/fab/](hardware/fab/); siparişte empedans ve 0,15 mm delik üreticiyle teyit edilmeli |
 | 3D görünüm | ✅ [hardware/3d/](hardware/3d/) |
 | Varsayılan ArduPilot yazılımı | ✅ Copter/Plane/Rover/Sub + bootloader, [docs/10-firmware.md](docs/10-firmware.md) |
-| Prototip ve test | ⏳ |
+| Otomatik testler | ✅ `tools/run_tests.sh`: 22 tasarım/üretim/firmware testi, SI raporu, ArduPilot SITL kalkış-iniş |
+| Prototip üretimi ve donanım testi | ⏳ Kart üretilince [docs/07](docs/07-test-ve-dogrulama.md) planıyla |
 
 > **Not:** `APJ_BOARD_ID 7300` yerel geliştirme içindir. Resmi ArduPilot dağıtımı için ArduPilot geliştiricilerinden bir kart kimliği alınmalıdır.
