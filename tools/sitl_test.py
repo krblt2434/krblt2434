@@ -23,6 +23,16 @@ from pymavlink import mavutil
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DEFAULTS = os.path.join(ROOT, 'firmware', 'ardupilot', 'TulparH7', 'defaults.parm')
 
+# SITL'de bulunmayan ya da farklı davranan, karta özgü parametreler (ArduPilot kaynağına göre)
+HW_ONLY = {
+    'NET_DHCP': 'AP_NETWORKING_DHCP_AVAILABLE: yalnızca ChibiOS ağ altyapısında',
+    'NET_IPADDR0': 'AP_NETWORKING_CONTROLS_HOST_IP_SETTINGS_ENABLED: yalnızca ChibiOS',
+    'NET_IPADDR1': 'aynı', 'NET_IPADDR2': 'aynı', 'NET_IPADDR3': 'aynı', 'NET_NETMASK': 'aynı',
+    'BRD_HEAT_TARG': 'HAL_HAVE_IMU_HEATER: TulparH7 hwdef.h içinde 1',
+}
+# EKF IMU maskesi mevcut IMU sayısıyla kırpılır (AP_NavEKF3.cpp): SITL'de 2 IMU var
+SITL_IMU_MASK = 0b011
+
 
 def load_defaults():
     out = {}
@@ -63,20 +73,28 @@ def main(ap):
 
         want = load_defaults()
         got = {}
-        m.mav.param_request_list_send(m.target_system, m.target_component)
-        last = time.time()
-        while time.time() - last < 5:
-            msg = m.recv_match(type='PARAM_VALUE', blocking=True, timeout=1)
-            if msg:
-                got[msg.param_id] = msg.param_value
-                last = time.time()
-        bad = []
+        for k in want:                       # her parametreyi tek tek iste
+            for _ in range(3):
+                m.mav.param_request_read_send(m.target_system, m.target_component, k.encode(), -1)
+                msg = m.recv_match(type='PARAM_VALUE', blocking=True, timeout=2,
+                                   condition=f'PARAM_VALUE.param_id=="{k}"')
+                if msg:
+                    got[k] = msg.param_value
+                    break
+        bad, info = [], []
         for k, v in want.items():
+            if k == 'EK3_IMU_MASK' and k in got:
+                v = int(v) & SITL_IMU_MASK
             if k not in got:
-                bad.append(f'{k}: SITL\'de yok')
+                (info if k in HW_ONLY else bad).append(f'{k}: SITL\'de yok' +
+                                                       (f' ({HW_ONLY[k]})' if k in HW_ONLY else ''))
             elif abs(got[k] - v) > 1e-3:
                 bad.append(f'{k}: beklenen {v}, okunan {got[k]}')
-        results.append(('Varsayılan parametreler yüklendi', not bad, f'{len(want)} parametre; ' + '; '.join(bad)))
+        loaded = len(want) - len(bad) - len(info)
+        results.append(('Varsayılan parametreler yüklendi', not bad,
+                        f'{loaded}/{len(want)} doğru; ' + '; '.join(bad)))
+        for line in info:
+            print('BİLGİ ', line)
 
         # Kalkış: GUIDED, arm, 10 m, LAND
         m.mav.request_data_stream_send(m.target_system, m.target_component,
