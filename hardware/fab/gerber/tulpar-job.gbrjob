@@ -5,7 +5,7 @@
       "Application": "Pcbnew",
       "Version": "7.0.11+dfsg-1build4"
     },
-    "CreationDate": "2026-12-12T23:40:19+00:00"
+    "CreationDate": "2026-12-13T03:34:31+00:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
@@ -17,7 +17,7 @@
       "X": 116.1,
       "Y": 86.1
     },
-    "LayerNumber": 6,
+    "LayerNumber": 8,
     "BoardThickness": 1.6,
     "Finish": "None"
   },
@@ -63,13 +63,23 @@
       "FilePolarity": "Positive"
     },
     {
-      "Path": "tulpar-GND2.g5",
+      "Path": "tulpar-In4_Cu.g5",
       "FileFunction": "Copper,L5,Inr",
       "FilePolarity": "Positive"
     },
     {
+      "Path": "tulpar-In5_Cu.g6",
+      "FileFunction": "Copper,L6,Inr",
+      "FilePolarity": "Positive"
+    },
+    {
+      "Path": "tulpar-GND2.g7",
+      "FileFunction": "Copper,L7,Inr",
+      "FilePolarity": "Positive"
+    },
+    {
       "Path": "tulpar-B_Cu.gbl",
-      "FileFunction": "Copper,L6,Bot",
+      "FileFunction": "Copper,L8,Bot",
       "FilePolarity": "Positive"
     },
     {
@@ -158,8 +168,28 @@
     {
       "Type": "Dielectric",
       "Material": "FR4",
-      "Name": "In3.Cu/GND2",
-      "Notes": "Type: dielectric layer 4 (from In3.Cu to GND2)"
+      "Name": "In3.Cu/In4.Cu",
+      "Notes": "Type: dielectric layer 4 (from In3.Cu to In4.Cu)"
+    },
+    {
+      "Type": "Copper",
+      "Name": "In4.Cu"
+    },
+    {
+      "Type": "Dielectric",
+      "Material": "FR4",
+      "Name": "In4.Cu/In5.Cu",
+      "Notes": "Type: dielectric layer 5 (from In4.Cu to In5.Cu)"
+    },
+    {
+      "Type": "Copper",
+      "Name": "In5.Cu"
+    },
+    {
+      "Type": "Dielectric",
+      "Material": "FR4",
+      "Name": "In5.Cu/GND2",
+      "Notes": "Type: dielectric layer 6 (from In5.Cu to GND2)"
     },
     {
       "Type": "Copper",
@@ -169,7 +199,7 @@
       "Type": "Dielectric",
       "Material": "FR4",
       "Name": "GND2/B.Cu",
-      "Notes": "Type: dielectric layer 5 (from GND2 to B.Cu)"
+      "Notes": "Type: dielectric layer 7 (from GND2 to B.Cu)"
     },
     {
       "Type": "Copper",

@@ -139,12 +139,12 @@ def meander_path(a, b, add, width, gap):
     return out
 
 
-def tune_net(board, obs, net, add_mm, log):
+def tune_net(board, obs, net, add_mm, log, quiet=False):
     tracks = [x for x in obs.tracks if x[0].GetNetname() == net]
     tracks.sort(key=lambda x: -math.hypot(x[3][0] - x[2][0], x[3][1] - x[2][1]))
     gap = MM(0.15)          # tüm sınıfların en büyük aralığı: güvenli taraf
     add = MM(add_mm)
-    for tr, layer, a, b, hw in tracks[:8]:
+    for tr, layer, a, b, hw in tracks[:40]:
         if tr.IsLocked():
             continue
         for pts in meander_path(a, b, add, 2 * hw, gap):
@@ -164,7 +164,8 @@ def tune_net(board, obs, net, add_mm, log):
                                        (t.GetEnd().x, t.GetEnd().y), hw))
                 log.append(f'{net}: +{add_mm:.1f} mm ({board.GetLayerName(layer)})')
                 return True
-    log.append(f'{net}: +{add_mm:.1f} mm için yer bulunamadı')
+    if not quiet:
+        log.append(f'{net}: +{add_mm:.1f} mm için yer bulunamadı')
     return False
 
 
@@ -193,11 +194,15 @@ def tune(board, rounds=4):
             net = net.split('+')[0]                 # seri bölünmüş hatta ilk parçayı uzat
             remaining = add
             # Büyük farklar birkaç menderese bölünür
+            chunk = min(remaining, 12.0)
             while remaining > TOL:
-                chunk = min(remaining, 12.0)
-                if not tune_net(board, obs, net, chunk, log):
+                chunk = min(chunk, remaining)
+                if tune_net(board, obs, net, chunk, log, quiet=chunk > 1.0):
+                    remaining -= chunk
+                elif chunk > 1.0:                   # sığmadıysa daha küçük menderesler
+                    chunk = max(1.0, chunk / 2)
+                else:
                     break
-                remaining -= chunk
     return log
 
 

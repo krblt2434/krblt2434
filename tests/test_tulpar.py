@@ -160,7 +160,7 @@ class SinyalButunlugu(unittest.TestCase):
 
 def gerber_extents(path):
     xs, ys = [], []
-    for m in re.finditer(r'X(-?\d+)Y(-?\d+)', open(path).read()):
+    for m in re.finditer(r'^X(-?\d+)Y(-?\d+)D0[123]\*', open(path).read(), re.M):
         xs.append(int(m.group(1)) / 1e6); ys.append(int(m.group(2)) / 1e6)
     return max(xs) - min(xs), max(ys) - min(ys)
 

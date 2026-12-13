@@ -107,6 +107,17 @@ def net_class(board, net):
     return pro_cls.get(net, 'Default')
 
 
+def clear_map(board):
+    """Varsayılandan büyük aralık isteyen ağlar (ör. Guc)."""
+    out = {}
+    for n in board.GetNetsByName().keys():
+        n = str(n)
+        c = CLEAR.get(net_class(board, n), DEFAULT_C)
+        if c > DEFAULT_C:
+            out[n] = c
+    return out
+
+
 def items_of(board):
     """Katman başına bakır öğeler: (ağ, tür, geometri)."""
     out = []
@@ -155,7 +166,7 @@ def item_mask(grid, it, r):
     return []
 
 
-def blocked_maps(grid, items, net, half_w, clear, split=False):
+def blocked_maps(grid, items, net, half_w, clear, split=False, clear_of=None):
     """İz ve via için engel haritaları (katman başına).
     split=True: kilitsiz iz/vialar ayrı 'yumuşak' haritalara konur."""
     L = len(grid.layers)
@@ -164,8 +175,8 @@ def blocked_maps(grid, items, net, half_w, clear, split=False):
     strk = np.zeros((L, grid.ny, grid.nx), bool) if split else trk
     svia = np.zeros((L, grid.ny, grid.nx), bool) if split else via
     lidx = {l: i for i, l in enumerate(grid.layers)}
-    ri = half_w + clear + SAFE
-    rv = VIA_D / 2 + clear + SAFE
+    ri0 = ri = half_w + clear + SAFE
+    rv0 = rv = VIA_D / 2 + clear + SAFE
     wl, wt = grid.x0 - 2, grid.y0 - 2
     wr, wb = grid.x0 + grid.nx * G + 2, grid.y0 + grid.ny * G + 2
     for it in items:
@@ -181,6 +192,11 @@ def blocked_maps(grid, items, net, half_w, clear, split=False):
                 continue
         elif g3[2] < wl or g3[0] > wr or g3[3] < wt or g3[1] > wb:
             continue
+        if clear_of and clear_of.get(it[0], 0) > clear:
+            ce = clear_of[it[0]]                       # iki sınıfın büyük aralığı geçerli
+            ri, rv = half_w + ce + SAFE, VIA_D / 2 + ce + SAFE
+        else:
+            ri, rv = ri0, rv0
         if kind in ('seg', 'via'):
             ta, va = (strk, svia) if soft(it) else (trk, via)
             for arr, r in ((ta, ri), (va, rv)):
@@ -499,7 +515,8 @@ def route(board, nets=None, log=None, max_rips=12):
             if len(groups) < 2:
                 break
             grid = Grid(board, net_window(board, net))
-            trk, via, strk, svia = blocked_maps(grid, items_of(board), net, w / 2, c, split=True)
+            trk, via, strk, svia = blocked_maps(grid, items_of(board), net, w / 2, c, split=True,
+                                                 clear_of=clear_map(board))
             groups.sort(key=len, reverse=True)
             if any(dogbone(board, grid, via | svia, gp, net) for gp in groups):
                 continue
@@ -517,10 +534,31 @@ def route(board, nets=None, log=None, max_rips=12):
                     if ripped:
                         log.append(f'{net}: söküldü -> {", ".join(sorted(ripped))}')
                         queue += [r for r in sorted(ripped) if r not in queue and r != 'GND']
+            wc = w
+            if not path and w > DEFAULT_W:              # geniş iz sığmıyorsa ince izle dene
+                wc = DEFAULT_W
+                trk, via, strk, svia = blocked_maps(grid, items_of(board), net, wc / 2, c, split=True,
+                                                     clear_of=clear_map(board))
+                src = {x for x in cells_of(grid, groups[0], wc / 2)}
+                dst = set()
+                for gp in groups[1:]:
+                    dst |= cells_of(grid, gp, wc / 2)
+                src -= dst
+                path = astar(grid, trk | strk, via | svia, src, dst)
+                if not path and rips < max_rips:
+                    path = astar(grid, trk, via, src, dst, strk=strk, svia=svia)
+                    if path:
+                        ripped = rip_conflicts(board, grid, path, net, wc, c)
+                        rips += 1
+                        if ripped:
+                            log.append(f'{net}: söküldü -> {", ".join(sorted(ripped))}')
+                            queue += [r for r in sorted(ripped) if r not in queue and r != 'GND']
+                if path:
+                    log.append(f'{net}: {wc} mm ince izle geçildi')
             if not path:
                 log.append(f'{net}: yol bulunamadı ({len(groups)} parça)')
                 break
-            nt, nv = commit(board, grid, path, net, w)
+            nt, nv = commit(board, grid, path, net, wc)
             log.append(f'{net}: {nt} iz, {nv} via eklendi')
         cleanup_dangling(board)
         board.BuildConnectivity()

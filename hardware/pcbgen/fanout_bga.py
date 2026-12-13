@@ -32,7 +32,7 @@ PRO = os.path.splitext(PCB)[0] + '.kicad_pro'
 MM = pcbnew.FromMM
 PITCH = 0.65
 VIA_D, VIA_DRILL = 0.3, 0.15     # 0,65 mm adımda via çiftleri arasından 0,1 mm iz geçebilsin
-RING_MIN = int(os.environ.get('TULPAR_FANOUT_RING', '2'))   # bu halkadan içerisi via ile çıkar
+RING_MIN = int(os.environ.get('TULPAR_FANOUT_RING', '1'))   # bu halkadan içerisi via ile çıkar
 POWER = ('GND', '+3V3_FMU', '+3V3_FMU_A')
 
 

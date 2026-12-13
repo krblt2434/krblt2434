@@ -236,6 +236,89 @@ def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
                     break
     return n
 
+def prune_leaf_vias(board):
+    """Yalnızca tek öğeye (çoğunlukla kendi kısa çıkış izine) bağlı GND dışı
+    viaları ve bunların boşta kalan izlerini siler (kilitliler dahil)."""
+    removed = 0
+    for _ in range(10):
+        board.BuildConnectivity()
+        c = board.GetConnectivity()
+        dead = [t for t in board.Tracks() if t.GetClass() == 'PCB_VIA' and t.GetNetname() != 'GND'
+                and len(list(c.GetConnectedTracks(t))) + len(list(c.GetConnectedPads(t))) <= 1]
+        dead += [t for t in board.Tracks() if t.GetClass() != 'PCB_VIA'
+                 and c.TestTrackEndpointDangling(t, False)]
+        if not dead:
+            break
+        for t in dead:
+            _remove(board, t)
+        removed += len(dead)
+    return removed
+
+
+MM_TINY = pcbnew.FromMM(0.002)
+
+
+def prune_single_layer_vias(board):
+    """Bağlandığı her şey tek bakır katmanda olan (gereksiz) viaları siler;
+    bağlantı kopuyorsa viayı geri koyar."""
+    removed = 0
+    board.BuildConnectivity()
+    base = board.GetConnectivity().GetUnconnectedCount(False)
+    for v in [t for t in board.Tracks() if t.GetClass() == 'PCB_VIA' and t.GetNetname() != 'GND']:
+        c = board.GetConnectivity()
+        lays = set()
+        for t in c.GetConnectedTracks(v):
+            lays.add(t.GetLayer())
+        for p in c.GetConnectedPads(v):
+            lays |= {l for l in (pcbnew.F_Cu, pcbnew.B_Cu) if p.IsOnLayer(l)} if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD else {-1, -2}
+        if len(lays) != 1:
+            continue
+        _remove(board, v)
+        board.BuildConnectivity()
+        if board.GetConnectivity().GetUnconnectedCount(False) > base:
+            board.Add(v)
+            board.BuildConnectivity()
+        else:
+            removed += 1
+    for t in [t for t in board.Tracks() if t.GetClass() != 'PCB_VIA' and t.GetLength() < MM_TINY]:
+        _remove(board, t)                          # sıfır uzunluklu artık parçalar
+    import maze_route
+    removed += maze_route.cleanup_dangling(board)  # ucu boşta kalan izler
+    return removed
+
+
+def solid_gnd_pads(board):
+    """Termal ped viaları (U23 ped 25) ve BGA GND topları: dolguya tam bağlantı
+    (az kollu termal rölyef DRC hatası 'starved_thermal' vermesin)."""
+    n = 0
+    for p in board.GetPads():
+        if p.GetNetname() != 'GND':
+            continue
+        ref = p.GetParentAsString()
+        if ref == 'U1' or (p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and ref.startswith('U')):
+            p.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+            n += 1
+    return n
+
+
+# Yerleşim düzeltmeleri (ECO): otomatik yerleşimden sonra elle taşınan parçalar.
+# R96 (USB D+ seri direnci) R97'nin 8 mm solundaydı; D+/D- uzunluk farkı 6,7 mm
+# çıkıyordu. R97'nin hemen üstüne alındı, iki ağı da maze router yeniden çizer.
+ECO_MOVES = {'R96': (99.95, 72.85)}
+
+
+def eco_moves(board):
+    for fp in board.GetFootprints():
+        pos = ECO_MOVES.get(fp.GetReference())
+        if not pos:
+            continue
+        nets = {p.GetNetname() for p in fp.Pads() if p.GetNetname()}
+        for t in [t for t in board.Tracks() if t.GetNetname() in nets]:
+            _remove(board, t)
+        fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(pos[0]), pcbnew.FromMM(pos[1])))
+        print(f'ECO: {fp.GetReference()} -> {pos}, yeniden çizilecek: {", ".join(sorted(nets))}')
+
+
 def main(ses):
     board = pcbnew.LoadBoard(PCB)
     # yeniden çalıştırılabilir olsun. Listeler silmeden önce alınmalı: KiCad 7'de
@@ -252,12 +335,17 @@ def main(ses):
               'vias': sum(1 for t in board.Tracks() if t.GetClass() == 'PCB_VIA')}
     else:
         st = import_ses(board, ses)
+    eco_moves(board)
+    print('boşta via/iz temizlendi:', prune_leaf_vias(board))
     import maze_route                            # router'ın bıraktığı son bağlantılar
     for line in maze_route.route(board):
         print('tamamlama:', line)
+    print('boşta via/iz temizlendi:', prune_leaf_vias(board))
     import tune_lengths                          # uzunluk eşleme (serpantin)
     for line in tune_lengths.tune(board):
         print('uzunluk:', line)
+    print('tek katmanlı via silindi:', prune_single_layer_vias(board))
+    print('tam bağlantılı GND pedi:', solid_gnd_pads(board))
     outer_gnd(board)
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
