@@ -27,6 +27,10 @@ PCB_PATH = os.path.join(KICAD, 'tulpar.kicad_pcb')
 FP_DIR = '/usr/share/kicad/footprints'
 
 BW, BH = 116.0, 86.0          # kart boyutu (mm)
+# 8 katman: F.Cu | GND | In2 | In3 | In4 | In5 | GND2 | B.Cu
+# (6 katmanda FMU BGA'sı çevresinde otomatik yol çizimi tamamlanamadı)
+COPPER_LAYERS = 8
+PLANE_LAYERS = (pcbnew.In1_Cu, pcbnew.In6_Cu)
 OX, OY = 50.0, 50.0           # sayfadaki kart orijini
 MM = pcbnew.FromMM
 
@@ -121,6 +125,7 @@ def load_fp(fpid):
     fp = pcbnew.FootprintLoad(path, name)
     if fp is None:
         raise RuntimeError(f'footprint yok: {fpid}')
+    fp.SetFPID(pcbnew.LIB_ID(lib, name))       # KiCad'de "kütüphaneden güncelle" için
     return fp
 
 
@@ -152,10 +157,10 @@ def main():
     comps, pin_net = netlist()
     order = creation_order()
     board = pcbnew.NewBoard(PCB_PATH)
-    board.SetCopperLayerCount(6)
-    for lid in (pcbnew.In1_Cu, pcbnew.In4_Cu):
+    board.SetCopperLayerCount(COPPER_LAYERS)
+    for lid in PLANE_LAYERS:
         board.SetLayerType(lid, pcbnew.LT_POWER)
-        board.SetLayerName(lid, 'GND' if lid == pcbnew.In1_Cu else 'GND2')
+        board.SetLayerName(lid, 'GND' if lid == PLANE_LAYERS[0] else 'GND2')
 
     # ağlar
     nets = {}
@@ -188,9 +193,10 @@ def main():
                 continue
             for pad in pads_by_num[pin]:
                 pad.SetNet(nets[net])
-        # montaj/kalkan pedleri: konnektör kalkanını GND'ye bağla
+        # montaj/kalkan pedleri: yalnızca konnektörlerde kalkanı GND'ye bağla.
+        # (BGA bilyeleri de harfli adlıdır; şematikte NC olanlar boş kalmalı.)
         for num, pads in pads_by_num.items():
-            if not num.isdigit() and not pads[0].GetNetname():
+            if c['ref'].startswith('J') and not num.isdigit() and not pads[0].GetNetname():
                 if 'GND' in nets and pads[0].GetAttribute() != pcbnew.PAD_ATTRIB_NPTH:
                     for pad in pads:
                         pad.SetNet(nets['GND'])
@@ -325,7 +331,7 @@ def main():
         board.Add(h)
 
     # --- GND düzlemleri (iç katmanlar) --------------------------------------
-    for lid in (pcbnew.In1_Cu, pcbnew.In4_Cu):
+    for lid in PLANE_LAYERS:
         z = pcbnew.ZONE(board)
         z.SetLayer(lid)
         z.SetNet(nets['GND'])
@@ -358,7 +364,7 @@ def main():
     pwr.SetViaDiameter(MM(0.6)); pwr.SetViaDrill(MM(0.3))
     ns.m_NetClasses['Guc'] = pwr
     rail = pcbnew.NETCLASS('Ray')
-    rail.SetClearance(MM(0.12)); rail.SetTrackWidth(MM(0.25))
+    rail.SetClearance(MM(0.1)); rail.SetTrackWidth(MM(0.25))
     rail.SetViaDiameter(MM(0.45)); rail.SetViaDrill(MM(0.2))
     ns.m_NetClasses['Ray'] = rail
     assign = {}

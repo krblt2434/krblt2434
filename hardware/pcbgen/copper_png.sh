@@ -15,7 +15,7 @@ for z in [z for z in b.Zones() if not z.GetIsRuleArea() and z.GetLayer() in (pcb
 b.Save(sys.argv[2])
 PY
 kicad-cli pcb export svg --page-size-mode 2 --exclude-drawing-sheet \
-  -l "B.Cu,In3.Cu,In2.Cu,F.Cu,Edge.Cuts" -o "$TMP/signal.svg" "$TMP/nozone.kicad_pcb" >/dev/null
+  -l "B.Cu,In5.Cu,In4.Cu,In3.Cu,In2.Cu,F.Cu,Edge.Cuts" -o "$TMP/signal.svg" "$TMP/nozone.kicad_pcb" >/dev/null
 kicad-cli pcb export svg --page-size-mode 2 --exclude-drawing-sheet \
   -l "F.Cu,F.SilkS,Edge.Cuts" -o "$TMP/top.svg" "$PCB" >/dev/null
 node - "$TMP" "$OUT" <<'JS'

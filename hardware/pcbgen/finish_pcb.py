@@ -132,6 +132,8 @@ def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
     r = pcbnew.FromMM(via_d / 2)
     probe = pcbnew.FromMM(via_d / 2 + 0.15)
     gap = pcbnew.FromMM(0.2)
+    inner_sig = [l for l in board.GetEnabledLayers().CuStack()
+                 if l not in (pcbnew.F_Cu, pcbnew.B_Cu) and board.GetLayerType(l) != pcbnew.LT_POWER]
     inner, outer = [], {pcbnew.F_Cu: [], pcbnew.B_Cu: []}   # (x1,y1,x2,y2,yarıçap)
     circles, gnd_vias = [], []
     for t in board.Tracks():
@@ -145,7 +147,7 @@ def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
         if t.GetLayer() in outer:
             if t.GetNetname() != 'GND':
                 outer[t.GetLayer()].append(seg)
-        elif t.GetLayer() in (pcbnew.In2_Cu, pcbnew.In3_Cu):
+        elif t.GetLayer() in inner_sig:
             inner.append(seg)
     for pad in board.GetPads():
         pos, sz = pad.GetPosition(), pad.GetSize()
