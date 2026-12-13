@@ -18,6 +18,16 @@ import sys
 import numpy as np
 import pcbnew
 
+# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
+# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
+# Çıkarılan öğelere referans tutarak bu önlenir.
+_REMOVED = []
+
+
+def _remove(board, item):
+    board.Remove(item)
+    _REMOVED.append(item)
+
 MM = pcbnew.FromMM
 G = 0.05                 # ızgara (mm); arama yalnızca ilgili pencerede
 SAFE = 0.015             # ızgara yuvarlaması için ek pay (mm)
@@ -104,11 +114,11 @@ def items_of(board):
         net = t.GetNetname()
         if t.GetClass() == 'PCB_VIA':
             p = t.GetPosition()
-            out.append((net, 'via', None, (pcbnew.ToMM(p.x), pcbnew.ToMM(p.y), pcbnew.ToMM(t.GetWidth()) / 2)))
+            out.append((net, 'via', None, (pcbnew.ToMM(p.x), pcbnew.ToMM(p.y), pcbnew.ToMM(t.GetWidth()) / 2), t))
         else:
             s, e = t.GetStart(), t.GetEnd()
             out.append((net, 'seg', t.GetLayer(), (pcbnew.ToMM(s.x), pcbnew.ToMM(s.y), pcbnew.ToMM(e.x),
-                                                  pcbnew.ToMM(e.y), pcbnew.ToMM(t.GetWidth()) / 2)))
+                                                  pcbnew.ToMM(e.y), pcbnew.ToMM(t.GetWidth()) / 2), t))
     for p in board.GetPads():
         bb = p.GetBoundingBox()
         rect = (pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop()),
@@ -123,11 +133,36 @@ def items_of(board):
     return out
 
 
-def blocked_maps(grid, items, net, half_w, clear):
-    """İz ve via için engel haritaları (katman başına)."""
+def soft(it):
+    """Kilitli olmayan iz/via: gerekirse sökülüp yeniden çizilebilir."""
+    return it[1] in ('seg', 'via') and not it[4].IsLocked() and it[0] != 'GND'
+
+
+def item_mask(grid, it, r):
+    """Bir öğenin (r) kadar şişirilmiş hücreleri: [(katman indeksi, pencere, maske)]."""
+    lidx = {l: i for i, l in enumerate(grid.layers)}
+    L = len(grid.layers)
+    if it[1] == 'seg':
+        if it[2] not in lidx:
+            return []
+        x1, y1, x2, y2, hw = it[3]
+        sl, m = grid.seg_mask(x1, y1, x2, y2, hw + r)
+        return [(lidx[it[2]], sl, m)]
+    if it[1] == 'via':
+        x, y, vr = it[3]
+        sl, m = grid.seg_mask(x, y, x, y, vr + r)
+        return [(i, sl, m) for i in range(L)]
+    return []
+
+
+def blocked_maps(grid, items, net, half_w, clear, split=False):
+    """İz ve via için engel haritaları (katman başına).
+    split=True: kilitsiz iz/vialar ayrı 'yumuşak' haritalara konur."""
     L = len(grid.layers)
     trk = np.zeros((L, grid.ny, grid.nx), bool)
     via = np.zeros((L, grid.ny, grid.nx), bool)
+    strk = np.zeros((L, grid.ny, grid.nx), bool) if split else trk
+    svia = np.zeros((L, grid.ny, grid.nx), bool) if split else via
     lidx = {l: i for i, l in enumerate(grid.layers)}
     ri = half_w + clear + SAFE
     rv = VIA_D / 2 + clear + SAFE
@@ -146,18 +181,10 @@ def blocked_maps(grid, items, net, half_w, clear):
                 continue
         elif g3[2] < wl or g3[0] > wr or g3[3] < wt or g3[1] > wb:
             continue
-        if kind == 'seg':
-            if it[2] not in lidx:
-                continue
-            x1, y1, x2, y2, hw = it[3]
-            for arr, r in ((trk, ri), (via, rv)):
-                sl, m = grid.seg_mask(x1, y1, x2, y2, hw + r)
-                arr[lidx[it[2]]][sl] |= m
-        elif kind == 'via':
-            x, y, vr = it[3]
-            for arr, r in ((trk, ri), (via, rv)):
-                sl, m = grid.seg_mask(x, y, x, y, vr + r)
-                for i in range(L):
+        if kind in ('seg', 'via'):
+            ta, va = (strk, svia) if soft(it) else (trk, via)
+            for arr, r in ((ta, ri), (va, rv)):
+                for i, sl, m in item_mask(grid, it, r):
                     arr[i][sl] |= m
         else:
             l, t, r_, b = it[3]
@@ -189,6 +216,8 @@ def blocked_maps(grid, items, net, half_w, clear):
         if z.GetDoNotAllowVias():
             sl, m = grid.rect_mask(l, t, r_, b, VIA_D / 2 + 0.1)
             via[:, sl[0], sl[1]] |= m
+    if split:
+        return trk, via, strk, svia
     return trk, via
 
 
@@ -255,7 +284,7 @@ def cells_of(grid, group, half_w):
     return out
 
 
-def astar(grid, trk, via, src, dst, max_nodes=3_000_000):
+def astar(grid, trk, via, src, dst, max_nodes=3_000_000, strk=None, svia=None, penalty=40.0):
     L = len(grid.layers)
     dst_xy = np.array([(iy, ix) for _, iy, ix in dst])
     dst_set = dst
@@ -301,15 +330,18 @@ def astar(grid, trk, via, src, dst, max_nodes=3_000_000):
             if dy and dx and (trk[li, iy, nx_] or trk[li, ny_, ix]) and nxt not in dst_set:
                 continue
             ng = gc + c
+            if strk is not None and strk[nxt] and nxt not in dst_set:
+                ng += penalty
             if ng < g.get(nxt, 1e18):
                 g[nxt] = ng; parent[nxt] = cur
                 heapq.heappush(openq, (ng + hb(ny_, nx_), ng, nxt))
         if not via[:, iy, ix].any():
+            vpen = penalty * 2 if (svia is not None and svia[:, iy, ix].any()) else 0.0
             for lj in range(L):
                 if lj == li:
                     continue
                 nxt = (lj, iy, ix)
-                ng = gc + VIA_COST
+                ng = gc + VIA_COST + vpen
                 if ng < g.get(nxt, 1e18):
                     g[nxt] = ng; parent[nxt] = cur
                     heapq.heappush(openq, (ng + hb(iy, ix), ng, nxt))
@@ -401,10 +433,64 @@ def net_window(board, net, margin=8.0):
     return (min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin)
 
 
-def route(board, nets=None, log=None):
+def rip_conflicts(board, grid, path, net, w, c):
+    """Yeni yolun aralığına giren kilitsiz başka ağ izlerini/vialarını söker."""
+    items = [it for it in items_of(board) if it[0] != net and soft(it)]
+    cells = set(path)
+    via_cells = {(iy, ix) for (a, b) in zip(path, path[1:]) if a[0] != b[0] for _, iy, ix in (a,)}
+    ripped = set()
+    for it in items:
+        r = w / 2 + c + SAFE
+        hit = False
+        for li, sl, m in item_mask(grid, it, r):
+            ys, xs = np.nonzero(m)
+            for iy, ix in zip(ys + sl[0].start, xs + sl[1].start):
+                if (li, iy, ix) in cells:
+                    hit = True; break
+            if hit:
+                break
+        if not hit and via_cells:
+            rv = VIA_D / 2 + c + SAFE
+            for li, sl, m in item_mask(grid, it, rv):
+                ys, xs = np.nonzero(m)
+                if any((iy, ix) in via_cells for iy, ix in zip(ys + sl[0].start, xs + sl[1].start)):
+                    hit = True; break
+        if hit:
+            _remove(board, it[4])
+            ripped.add(it[0])
+    return ripped
+
+
+def cleanup_dangling(board):
+    """Sökme sonrası ucu boşta kalan iz parçalarını temizler."""
+    removed = 0
+    for _ in range(50):
+        board.BuildConnectivity()
+        c = board.GetConnectivity()
+        dead = [t for t in board.Tracks()
+                if not t.IsLocked() and t.GetClass() != 'PCB_VIA' and c.TestTrackEndpointDangling(t, False)]
+        dead += [t for t in board.Tracks() if not t.IsLocked() and t.GetClass() == 'PCB_VIA'
+                 and len(list(c.GetConnectedTracks(t))) + len(list(c.GetConnectedPads(t))) == 0
+                 and t.GetNetname() != 'GND']
+        if not dead:
+            break
+        for t in dead:
+            _remove(board, t)
+        removed += len(dead)
+    return removed
+
+
+def route(board, nets=None, log=None, max_rips=40):
     log = [] if log is None else log
-    nets = nets if nets is not None else unconnected_nets(board)
-    for net in nets:
+    queue = list(nets if nets is not None else unconnected_nets(board))
+    rips = 0
+    tries = {}
+    while queue:
+        net = queue.pop(0)
+        tries[net] = tries.get(net, 0) + 1
+        if tries[net] > 6:
+            log.append(f'{net}: vazgeçildi')
+            continue
         cls = net_class(board, net)
         w, c = WIDTH.get(cls, DEFAULT_W), CLEAR.get(cls, DEFAULT_C)
         for _ in range(20):
@@ -413,24 +499,35 @@ def route(board, nets=None, log=None):
             if len(groups) < 2:
                 break
             grid = Grid(board, net_window(board, net))
-            trk, via = blocked_maps(grid, items_of(board), net, w / 2, c)
+            trk, via, strk, svia = blocked_maps(grid, items_of(board), net, w / 2, c, split=True)
             groups.sort(key=len, reverse=True)
-            # BGA'da sıkışmış tek bilyeler için önce dogbone dene
-            if any(dogbone(board, grid, via, gp, net) for gp in groups):
+            if any(dogbone(board, grid, via | svia, gp, net) for gp in groups):
                 continue
             src = cells_of(grid, groups[0], w / 2)
             dst = set()
             for gp in groups[1:]:
                 dst |= cells_of(grid, gp, w / 2)
-            src = {s for s in src if s not in dst}
-            path = astar(grid, trk, via, src, dst)
+            src = {x for x in src if x not in dst}
+            path = astar(grid, trk | strk, via | svia, src, dst)
+            if not path and rips < max_rips:
+                path = astar(grid, trk, via, src, dst, strk=strk, svia=svia)
+                if path:
+                    ripped = rip_conflicts(board, grid, path, net, w, c)
+                    rips += 1
+                    if ripped:
+                        log.append(f'{net}: söküldü -> {", ".join(sorted(ripped))}')
+                        queue += [r for r in sorted(ripped) if r not in queue and r != 'GND']
             if not path:
                 log.append(f'{net}: yol bulunamadı ({len(groups)} parça)')
                 break
             nt, nv = commit(board, grid, path, net, w)
             log.append(f'{net}: {nt} iz, {nv} via eklendi')
+        cleanup_dangling(board)
+        board.BuildConnectivity()
+        # sökülen ağların kopan parçaları kuyrukta
+    left = unconnected_nets(board)
+    log.append('kalan bağlanmamış ağlar: ' + (', '.join(left) if left else 'yok'))
     return log
-
 
 if __name__ == '__main__':
     pcb = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kicad', 'tulpar.kicad_pcb')

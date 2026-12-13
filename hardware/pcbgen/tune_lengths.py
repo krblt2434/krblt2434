@@ -15,6 +15,16 @@ import sys
 
 import pcbnew
 
+# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
+# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
+# Çıkarılan öğelere referans tutarak bu önlenir.
+_REMOVED = []
+
+
+def _remove(board, item):
+    board.Remove(item)
+    _REMOVED.append(item)
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import si_report  # noqa: E402
 
@@ -140,7 +150,7 @@ def tune_net(board, obs, net, add_mm, log):
         for pts in meander_path(a, b, add, 2 * hw, gap):
             segs = list(zip(pts, pts[1:]))
             if all(obs.clear(layer, net, p, q, hw, gap + MM(0.02), skip=(tr,)) for p, q in segs):
-                board.Remove(tr)
+                _remove(board, tr)
                 obs.tracks = [x for x in obs.tracks if x[0] is not tr]
                 for p, q in segs:
                     if p == q:

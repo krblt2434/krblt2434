@@ -16,6 +16,16 @@ import sys
 
 import pcbnew
 
+# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
+# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
+# Çıkarılan öğelere referans tutarak bu önlenir.
+_REMOVED = []
+
+
+def _remove(board, item):
+    board.Remove(item)
+    _REMOVED.append(item)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, '..', 'kicad', 'tulpar.kicad_pcb')
 PRO = os.path.splitext(PCB)[0] + '.kicad_pro'
@@ -134,7 +144,7 @@ def main(dsn):
            if not z.GetIsRuleArea() and z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu)]
     old += list(board.Tracks())
     for item in old:
-        board.Remove(item)
+        _remove(board, item)
 
     u1 = board.FindFootprintByReference('U1')
     pads = list(u1.Pads())
