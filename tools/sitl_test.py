@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""TULPAR varsayılan parametrelerinin ArduPilot SITL ile duman testi.
+"""Smoke test of the TULPAR default parameters with ArduPilot SITL.
 
-1. ArduCopter SITL'i TULPAR'ın defaults.parm dosyasıyla başlatır.
-2. Her varsayılan parametrenin yüklendiğini ve değerinin doğru olduğunu denetler
-   (adı yanlış ya da bu sürümde olmayan parametre testi düşürür).
-3. Varsayılanlarla kalkış öncesi denetimlerin geçtiğini, aracın arm olup 10 m'ye
-   kalktığını ve indiğini doğrular.
+1. Starts ArduCopter SITL with the TULPAR defaults.parm file.
+2. Checks that every default parameter is loaded with the right value
+   (a misspelled parameter, or one missing in this version, fails the test).
+3. Verifies that pre-arm checks pass with the defaults and that the vehicle arms,
+   takes off to 10 m and lands.
 
-Kartın kendisine özgü donanım parametreleri (NET_*, CAN_P*, BRD_HEAT_TARG …)
-SITL'de de vardır. Değerleri yüklenir ama donanım davranışı burada sınanmaz.
+The board's hardware-specific parameters (NET_*, CAN_P*, BRD_HEAT_TARG …)
+exist in SITL too. Their values are loaded but hardware behaviour is not tested here.
 
-    python3 tools/sitl_test.py <ardupilot kökü>   (önce: ./waf configure --board sitl && ./waf copter)
+    python3 tools/sitl_test.py <ardupilot root>   (first: ./waf configure --board sitl && ./waf copter)
 """
 import os
 import subprocess
@@ -23,14 +23,14 @@ from pymavlink import mavutil
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DEFAULTS = os.path.join(ROOT, 'firmware', 'ardupilot', 'TulparH7', 'defaults.parm')
 
-# SITL'de bulunmayan ya da farklı davranan, karta özgü parametreler (ArduPilot kaynağına göre)
+# Board-specific parameters missing or behaving differently in SITL (per the ArduPilot source)
 HW_ONLY = {
-    'NET_DHCP': 'AP_NETWORKING_DHCP_AVAILABLE: yalnızca ChibiOS ağ altyapısında',
-    'NET_IPADDR0': 'AP_NETWORKING_CONTROLS_HOST_IP_SETTINGS_ENABLED: yalnızca ChibiOS',
-    'NET_IPADDR1': 'aynı', 'NET_IPADDR2': 'aynı', 'NET_IPADDR3': 'aynı', 'NET_NETMASK': 'aynı',
-    'BRD_HEAT_TARG': 'HAL_HAVE_IMU_HEATER: TulparH7 hwdef.h içinde 1',
+    'NET_DHCP': 'AP_NETWORKING_DHCP_AVAILABLE: ChibiOS networking stack only',
+    'NET_IPADDR0': 'AP_NETWORKING_CONTROLS_HOST_IP_SETTINGS_ENABLED: ChibiOS only',
+    'NET_IPADDR1': 'same', 'NET_IPADDR2': 'same', 'NET_IPADDR3': 'same', 'NET_NETMASK': 'same',
+    'BRD_HEAT_TARG': 'HAL_HAVE_IMU_HEATER: 1 in TulparH7 hwdef.h',
 }
-# EKF IMU maskesi mevcut IMU sayısıyla kırpılır (AP_NavEKF3.cpp): SITL'de 2 IMU var
+# The EKF IMU mask is clipped to the number of IMUs present (AP_NavEKF3.cpp): SITL has 2 IMUs
 SITL_IMU_MASK = 0b011
 
 
@@ -73,7 +73,7 @@ def main(ap):
 
         want = load_defaults()
         got = {}
-        for k in want:                       # her parametreyi tek tek iste
+        for k in want:                       # request each parameter individually
             for _ in range(3):
                 m.mav.param_request_read_send(m.target_system, m.target_component, k.encode(), -1)
                 msg = m.recv_match(type='PARAM_VALUE', blocking=True, timeout=2,
@@ -86,17 +86,17 @@ def main(ap):
             if k == 'EK3_IMU_MASK' and k in got:
                 v = int(v) & SITL_IMU_MASK
             if k not in got:
-                (info if k in HW_ONLY else bad).append(f'{k}: SITL\'de yok' +
+                (info if k in HW_ONLY else bad).append(f'{k}: not in SITL' +
                                                        (f' ({HW_ONLY[k]})' if k in HW_ONLY else ''))
             elif abs(got[k] - v) > 1e-3:
-                bad.append(f'{k}: beklenen {v}, okunan {got[k]}')
+                bad.append(f'{k}: expected {v}, read {got[k]}')
         loaded = len(want) - len(bad) - len(info)
-        results.append(('Varsayılan parametreler yüklendi', not bad,
-                        f'{loaded}/{len(want)} doğru; ' + '; '.join(bad)))
+        results.append(('Default parameters loaded', not bad,
+                        f'{loaded}/{len(want)} correct; ' + '; '.join(bad)))
         for line in info:
-            print('BİLGİ ', line)
+            print('INFO ', line)
 
-        # Kalkış: GUIDED, arm, 10 m, LAND
+        # Takeoff: GUIDED, arm, 10 m, LAND
         m.mav.request_data_stream_send(m.target_system, m.target_component,
                                        mavutil.mavlink.MAV_DATA_STREAM_ALL, 5, 1)
         armed = False
@@ -109,22 +109,22 @@ def main(ap):
                 armed = True
             except TimeoutError:
                 time.sleep(2)
-        results.append(('Kalkış öncesi denetimler geçti, arm oldu', armed, ''))
+        results.append(('Pre-arm checks passed, armed', armed, ''))
         if armed:
             m.mav.command_long_send(m.target_system, m.target_component,
                                     mavutil.mavlink.MAV_CMD_NAV_TAKEOFF, 0, 0, 0, 0, 0, 0, 0, 10)
             try:
                 pos = wait_msg(m, 'GLOBAL_POSITION_INT', lambda p: p.relative_alt > 9000, 60)
-                results.append(('10 m kalkış', True, f'{pos.relative_alt / 1000:.1f} m'))
+                results.append(('10 m takeoff', True, f'{pos.relative_alt / 1000:.1f} m'))
             except TimeoutError:
-                results.append(('10 m kalkış', False, 'yükseklik ulaşılamadı'))
+                results.append(('10 m takeoff', False, 'altitude not reached'))
             m.set_mode('LAND')
             try:
                 wait_msg(m, 'HEARTBEAT',
                          lambda h: not h.base_mode & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED, 120)
-                results.append(('İniş ve disarm', True, ''))
+                results.append(('Land and disarm', True, ''))
             except TimeoutError:
-                results.append(('İniş ve disarm', False, ''))
+                results.append(('Land and disarm', False, ''))
     finally:
         proc.terminate()
         proc.wait(timeout=10)
@@ -132,7 +132,7 @@ def main(ap):
     ok = True
     for name, passed, note in results:
         ok &= passed
-        print(f'{"GEÇTİ " if passed else "KALDI "} {name}  {note}')
+        print(f'{"PASS " if passed else "FAIL "} {name}  {note}')
     return 0 if ok else 1
 
 

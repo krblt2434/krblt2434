@@ -1,10 +1,10 @@
-# 4. STM32H753 Pin Haritası
+# 4. STM32H753 Pin Map
 
-Bu tablo `firmware/ardupilot/TulparH7/hwdef.dat` dosyasından otomatik üretilir (`tools/gen_pinmap.py`). Elle düzenlemeyin.
+This table is generated automatically from `firmware/ardupilot/TulparH7/hwdef.dat` (`tools/gen_pinmap.py`). Do not edit by hand.
 
-Toplam atanmış pin: **118**
+Total assigned pins: **118**
 
-| Pin | Sinyal | Çevre birimi / tip | Ek |
+| Pin | Signal | Peripheral / type | Extra |
 |---|---|---|---|
 | PA0 | `SCALED1_V3V3` | ADC1 | SCALE(2) |
 | PA1 | `ETH_RMII_REF_CLK` | ETH1 |  |

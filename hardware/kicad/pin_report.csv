@@ -1,4 +1,4 @@
-sayfa,ref,pin,pin_adi,ag
+sheet,ref,pin,pin_name,net
 fmu,U1,A1,PE3,LED_RED
 fmu,U1,A10,PB3,NC
 fmu,U1,A11,PD7,SD_CMD

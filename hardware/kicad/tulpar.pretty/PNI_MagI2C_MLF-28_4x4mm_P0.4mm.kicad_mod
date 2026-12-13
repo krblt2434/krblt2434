@@ -1,5 +1,5 @@
 (footprint "PNI_MagI2C_MLF-28_4x4mm_P0.4mm" (version 20221018) (generator tulpar_pcbgen) (layer "F.Cu")
-  (descr "PNI MagI2C ASIC (pn 13156), RM3100 kılavuzu Doc 1017252 şekil 3-7; orta ped lehimlenmez")
+  (descr "PNI MagI2C ASIC (pn 13156), RM3100 user manual Doc 1017252 figure 3-7; centre pad not soldered")
   (attr smd)
   (fp_text reference "REF**" (at 0 -3.20) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (fp_text value "PNI_MagI2C_MLF-28_4x4mm_P0.4mm" (at 0 3.20) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))

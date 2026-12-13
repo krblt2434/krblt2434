@@ -1,5 +1,5 @@
 (footprint "PNI_Sen-Z-f" (version 20221018) (generator tulpar_pcbgen) (layer "F.Cu")
-  (descr "PNI Sen-Z-f bobini (pn 13101), RM3100 kılavuzu şekil 3-4/3-6. Ped 1 = kutup işareti tarafı (ZDRVN)")
+  (descr "PNI Sen-Z-f sensor coil (pn 13101), RM3100 user manual figure 3-4/3-6. Pad 1 = polarity mark side (ZDRVN)")
   (attr smd)
   (fp_text reference "REF**" (at 0 -2.45) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (fp_text value "PNI_Sen-Z-f" (at 0 2.45) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))

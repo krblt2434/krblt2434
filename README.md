@@ -1,55 +1,57 @@
-# TULPAR H7 — Uçuş Kontrol Kartı
+# TULPAR H7 — Flight Controller
 
-ArduPilot ve PX4 uyumlu, **Pixhawk Cube Orange+ özelliklerinin tamamını karşılayan ve birçok alanda aşan** açık tasarımlı bir uçuş kontrol kartı.
+An open-design flight controller, compatible with ArduPilot and PX4, that **matches every feature of the Pixhawk Cube Orange+ and goes beyond it in many areas**.
 
-## Öne çıkanlar
+Manufacturer: **KARABULUT**
 
-- **STM32H753 @ 480 MHz** ana işlemci (AES/HASH hızlandırıcılı) + **STM32F103** bağımsız IO/failsafe işlemcisi
-- **3 farklı model IMU** (ICM-45686, ICM-42688-P, BMI088). Her biri ayrı SPI hattında ve ayrı LDO'dan beslenir. Isıtmalı (45 °C) ve titreşim izolasyonlu alt karttadır.
-- **2 farklı üreticiden barometre** (ICP-20100 + BMP581), farklı I²C hatlarında
-- **RM3100** düşük gürültülü dahili pusula (PNI MagI2C + 3 bobin, kart üzerinde)
-- **16 PWM çıkışı** (14 kanalda çift yönlü DShot)
-- **8 UART**, **2× CAN FD**, **100 Mbit Ethernet**, USB-C, microSD, 32 KB FRAM
-- **3 güç girişi + USB**, öncelikli ideal-diyot ve 20 bit dijital güç ölçümü (INA228)
-- 4 bağımsız sensör güç rayı (yazılımla yeniden başlatılabilir), güvenli eleman (ATECC608B)
-- Modüler yapı: çekirdek modül + araca özel taşıyıcı kart
+## Highlights
 
-Ayrıntılı karşılaştırma için: [docs/01-ozellikler.md](docs/01-ozellikler.md)
+- **STM32H753 @ 480 MHz** main processor (with AES/HASH accelerator) + **STM32F103** independent IO/failsafe processor
+- **3 IMUs of different models** (ICM-45686, ICM-42688-P, BMI088). Each sits on its own SPI bus and is powered from its own LDO, on a heated (45 °C), vibration-isolated sub-board.
+- **Barometers from 2 different vendors** (ICP-20100 + BMP581), on different I²C buses
+- **RM3100** low-noise internal compass (PNI MagI2C + 3 coils, on the board)
+- **16 PWM outputs** (bidirectional DShot on 14 channels)
+- **8 UARTs**, **2× CAN FD**, **100 Mbit Ethernet**, USB-C, microSD, 32 KB FRAM
+- **3 power inputs + USB**, prioritized ideal diode and 20-bit digital power monitoring (INA228)
+- 4 independent sensor power rails (can be power-cycled in software), secure element (ATECC608B)
+- Modular structure: core module + vehicle-specific carrier board
 
-## Depo yapısı
+For a detailed comparison see [docs/01-features.md](docs/01-features.md)
 
-| Yol | İçerik |
+## Repository layout
+
+| Path | Contents |
 |---|---|
-| [docs/01-ozellikler.md](docs/01-ozellikler.md) | Özellikler, Cube Orange+ karşılaştırması |
-| [docs/02-mimari.md](docs/02-mimari.md) | Blok diyagramı, veri yolu tahsisi |
-| [docs/03-guc-mimarisi.md](docs/03-guc-mimarisi.md) | Güç ağacı, bütçe, koruma |
-| [docs/04-pin-haritasi.md](docs/04-pin-haritasi.md) | STM32H753 pin haritası (hwdef'ten otomatik) |
-| [docs/05-konnektorler.md](docs/05-konnektorler.md) | Konnektör pinleri, IO MCU |
-| [docs/06-pcb-ve-mekanik.md](docs/06-pcb-ve-mekanik.md) | Katman yapısı, yerleşim kuralları, kasa |
-| [docs/07-test-ve-dogrulama.md](docs/07-test-ve-dogrulama.md) | Test planı |
-| [docs/08-sematik.md](docs/08-sematik.md) | Şematik: sayfalar, denetim, doğrulama listesi |
-| [docs/09-pcb.md](docs/09-pcb.md) | PCB: katmanlar, yerleşim, yol çizimi, DRC, üretim dosyaları, 3D |
-| [docs/10-firmware.md](docs/10-firmware.md) | Hazır ArduPilot ikilileri, ilk yükleme, varsayılan parametreler |
-| [hardware/tulpar_sematik.pdf](hardware/tulpar_sematik.pdf) | Şematik PDF (7 sayfa) |
-| [hardware/kicad/](hardware/kicad/) | KiCad 7 projesi (`tulpar.kicad_pro`), şematikten BOM |
-| [hardware/schgen/](hardware/schgen/) | Şematik üreteci (`gen.py`) ve denetleyici (`check.py`) |
-| [hardware/pcbgen/](hardware/pcbgen/) | PCB üreteci, yol aktarımı, üretim ve 3D betikleri |
-| [hardware/fab/](hardware/fab/) | Gerber, delik, dizgi (pick&place), montaj BOM'u (`tulpar_bom_montaj.csv`) |
-| [hardware/URETIM_NOTLARI.md](hardware/URETIM_NOTLARI.md) | PCB üreticisi ve dizgi firması için sipariş/montaj notları |
-| [hardware/3d/](hardware/3d/) | Tarayıcıda açılan 3D kart görüntüleyici |
-| [hardware/bom.csv](hardware/bom.csv) | Özet malzeme listesi (ana parçalar) |
-| [firmware/ardupilot/TulparH7/](firmware/ardupilot/TulparH7/) | ArduPilot `hwdef.dat`, `hwdef-bl.dat`, `defaults.parm`, hazır ikililer (`bin/`) |
-| [tools/](tools/) | Doğrulama ve pin haritası üretme betikleri |
+| [docs/01-features.md](docs/01-features.md) | Features, comparison with Cube Orange+ |
+| [docs/02-architecture.md](docs/02-architecture.md) | Block diagram, bus allocation |
+| [docs/03-power-architecture.md](docs/03-power-architecture.md) | Power tree, budget, protection |
+| [docs/04-pin-map.md](docs/04-pin-map.md) | STM32H753 pin map (generated from the hwdef) |
+| [docs/05-connectors.md](docs/05-connectors.md) | Connector pinouts, IO MCU |
+| [docs/06-pcb-and-mechanical.md](docs/06-pcb-and-mechanical.md) | Layer stack, placement rules, enclosure |
+| [docs/07-test-and-validation.md](docs/07-test-and-validation.md) | Test plan |
+| [docs/08-schematic.md](docs/08-schematic.md) | Schematic: sheets, checks, verification list |
+| [docs/09-pcb.md](docs/09-pcb.md) | PCB: layers, placement, routing, DRC, manufacturing files, 3D |
+| [docs/10-firmware.md](docs/10-firmware.md) | Prebuilt ArduPilot binaries, first flashing, default parameters |
+| [hardware/tulpar_schematic.pdf](hardware/tulpar_schematic.pdf) | Schematic PDF (7 sheets) |
+| [hardware/kicad/](hardware/kicad/) | KiCad 7 project (`tulpar.kicad_pro`), BOM from the schematic |
+| [hardware/schgen/](hardware/schgen/) | Schematic generator (`gen.py`) and checker (`check.py`) |
+| [hardware/pcbgen/](hardware/pcbgen/) | PCB generator, routing import, manufacturing and 3D scripts |
+| [hardware/fab/](hardware/fab/) | Gerber, drill, pick-and-place, assembly BOM (`tulpar_bom_assembly.csv`) |
+| [hardware/MANUFACTURING_NOTES.md](hardware/MANUFACTURING_NOTES.md) | Order/assembly notes for the PCB fabricator and assembler |
+| [hardware/3d/](hardware/3d/) | 3D board viewer that runs in the browser |
+| [hardware/bom.csv](hardware/bom.csv) | Summary bill of materials (main parts) |
+| [firmware/ardupilot/TulparH7/](firmware/ardupilot/TulparH7/) | ArduPilot `hwdef.dat`, `hwdef-bl.dat`, `defaults.parm`, prebuilt binaries (`bin/`) |
+| [tools/](tools/) | Validation and pin map generation scripts |
 
-## ArduPilot ile derleme
+## Building with ArduPilot
 
-Hazır ikililer `firmware/ardupilot/TulparH7/bin/` altında ([docs/10-firmware.md](docs/10-firmware.md)). Yeniden derlemek için tek komut:
+Prebuilt binaries are in `firmware/ardupilot/TulparH7/bin/` ([docs/10-firmware.md](docs/10-firmware.md)). To rebuild, a single command:
 
 ```bash
-tools/build_firmware.sh            # ArduPilot'u indirir, bootloader + copter/plane/rover/sub derler
+tools/build_firmware.sh            # downloads ArduPilot, builds bootloader + copter/plane/rover/sub
 ```
 
-Elle derleme:
+Building by hand:
 
 ```bash
 git clone --recursive https://github.com/ArduPilot/ardupilot.git
@@ -57,37 +59,37 @@ cp -r firmware/ardupilot/TulparH7 ardupilot/libraries/AP_HAL_ChibiOS/hwdef/
 cd ardupilot
 Tools/scripts/build_bootloaders.py TulparH7
 ./waf configure --board TulparH7
-./waf copter        # veya plane, rover, sub
+./waf copter        # or plane, rover, sub
 ```
 
-Kart tanımını derlemeden doğrulamak için:
+To validate the board definition without building:
 
 ```bash
-tools/validate_hwdef.sh            # ArduPilot'un gerekli kısmını geçici olarak indirir
-python3 tools/gen_pinmap.py        # hwdef değişince pin haritası dokümanını yeniler
+tools/validate_hwdef.sh            # temporarily downloads the required part of ArduPilot
+python3 tools/gen_pinmap.py        # refreshes the pin map document when the hwdef changes
 ```
 
-Testler (KiCad 7 gerekir; SITL için ArduPilot kaynak ağacı):
+Tests (KiCad 7 required; an ArduPilot source tree for SITL):
 
 ```bash
-tools/run_tests.sh                 # şematik, PCB/DRC, SI, üretim dosyaları, 3D, firmware ikilileri
-tools/run_tests.sh ~/ardupilot      # + SITL'de varsayılan parametreler, arm, 10 m kalkış, iniş
+tools/run_tests.sh                 # schematic, PCB/DRC, SI, manufacturing files, 3D, firmware binaries
+tools/run_tests.sh ~/ardupilot      # + default parameters, arming, 10 m takeoff and landing in SITL
 ```
 
-## Durum
+## Status
 
-| Bileşen | Durum |
+| Component | Status |
 |---|---|
-| Gereksinimler ve mimari | ✅ Tamamlandı |
-| ArduPilot hwdef (uygulama + bootloader) | ✅ ArduPilot hwdef işlemcisiyle doğrulandı |
-| Pin haritası, güç ağacı, BOM | ✅ Tamamlandı |
-| Şematik (KiCad 7, 6 sayfa, 318 bileşen) | ✅ Elektriksel denetimden geçti. Tüm özel sembol ve ayak izleri datasheet'lerle doğrulandı ([8.4](docs/08-sematik.md#84-üretim-öncesi-doğrulama-listesi)) |
-| PCB yerleşimi (116×86 mm, 8 katman) | ✅ [docs/09-pcb.md](docs/09-pcb.md) |
-| PCB yol çizimi | ✅ 0 bağlanmamış, 0 DRC hatası; USB/CAN/ETH/RMII/SDMMC uzunluk denetimi geçti ([9.5](docs/09-pcb.md#95-yol-çizimi)) |
-| Üretim dosyaları (Gerber, delik, dizgi, montaj BOM'u) | ✅ [hardware/fab/](hardware/fab/) + [üretim notları](hardware/URETIM_NOTLARI.md); siparişte empedans ve 0,15 mm delik üreticiyle teyit edilmeli |
-| 3D görünüm | ✅ [hardware/3d/](hardware/3d/) |
-| Varsayılan ArduPilot yazılımı | ✅ Copter/Plane/Rover/Sub + bootloader, [docs/10-firmware.md](docs/10-firmware.md) |
-| Otomatik testler | ✅ `tools/run_tests.sh`: 25 tasarım/üretim/firmware testi, SI raporu, ArduPilot SITL kalkış-iniş |
-| Prototip üretimi ve donanım testi | ⏳ Kart üretilince [docs/07](docs/07-test-ve-dogrulama.md) planıyla |
+| Requirements and architecture | ✅ Done |
+| ArduPilot hwdef (application + bootloader) | ✅ Validated with the ArduPilot hwdef processor |
+| Pin map, power tree, BOM | ✅ Done |
+| Schematic (KiCad 7, 6 sheets, 318 components) | ✅ Passed the electrical check. All custom symbols and footprints verified against the datasheets ([8.4](docs/08-schematic.md#84-pre-production-verification-list)) |
+| PCB placement (116×86 mm, 8 layers) | ✅ [docs/09-pcb.md](docs/09-pcb.md) |
+| PCB routing | ✅ 0 unconnected, 0 DRC errors; USB/CAN/ETH/RMII/SDMMC length checks passed ([9.5](docs/09-pcb.md#95-routing)) |
+| Manufacturing files (Gerber, drill, pick-and-place, assembly BOM) | ✅ [hardware/fab/](hardware/fab/) + [manufacturing notes](hardware/MANUFACTURING_NOTES.md); confirm impedance and the 0.15 mm drill with the fabricator when ordering |
+| 3D view | ✅ [hardware/3d/](hardware/3d/) |
+| Default ArduPilot firmware | ✅ Copter/Plane/Rover/Sub + bootloader, [docs/10-firmware.md](docs/10-firmware.md) |
+| Automated tests | ✅ `tools/run_tests.sh`: 25 design/manufacturing/firmware tests, SI report, ArduPilot SITL takeoff and landing |
+| Prototype manufacturing and hardware test | ⏳ Once the board is made, per the [docs/07](docs/07-test-and-validation.md) plan |
 
-> **Not:** `APJ_BOARD_ID 7300` yerel geliştirme içindir. Resmi ArduPilot dağıtımı için ArduPilot geliştiricilerinden bir kart kimliği alınmalıdır.
+> **Note:** `APJ_BOARD_ID 7300` is for local development. For official ArduPilot distribution, a board ID must be obtained from the ArduPilot developers.

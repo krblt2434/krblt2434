@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# TULPAR H7 icin ArduPilot bootloader + Copter/Plane/Rover/Sub derler ve
-# ciktilari firmware/ardupilot/TulparH7/bin/ altina kopyalar.
+# Builds the ArduPilot bootloader + Copter/Plane/Rover/Sub for TULPAR H7 and
+# copies the outputs to firmware/ardupilot/TulparH7/bin/.
 #
-# Kullanim: tools/build_firmware.sh [ardupilot_dizini] [arac...]
-#   ardupilot_dizini verilmezse ./build/ardupilot altina tam klon yapilir.
-#   arac: copter plane rover sub (varsayilan: hepsi)
+# Usage: tools/build_firmware.sh [ardupilot_dir] [vehicle...]
+#   Without ardupilot_dir a full clone is made under ./build/ardupilot.
+#   vehicle: copter plane rover sub (default: all)
 #
-# Gereken: arm-none-eabi-gcc, python3 + empy pexpect future intelhex pyserial
-#          pymavlink lxml (ArduPilot'un Tools/environment_install betiklerine bakin).
+# Requires: arm-none-eabi-gcc, python3 + empy pexpect future intelhex pyserial
+#           pymavlink lxml (see ArduPilot's Tools/environment_install scripts).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BOARD=TulparH7
@@ -23,8 +23,8 @@ DST="$AP/libraries/AP_HAL_ChibiOS/hwdef/$BOARD"
 mkdir -p "$DST"
 cp "$SRC/hwdef.dat" "$SRC/hwdef-bl.dat" "$SRC/defaults.parm" "$DST/"
 
-# ArduPilot resmi olarak GCC 10 ile derlenir. Daha yeni GCC (13+) ChibiOS
-# hal_mac_lld.c icinde -Werror=address uyarisi verir; yalnizca o durumda gevset.
+# ArduPilot is officially built with GCC 10. Newer GCC (13+) raises
+# -Werror=address in ChibiOS hal_mac_lld.c; relax it only in that case.
 WFLAGS=()
 GCCMAJ="$(arm-none-eabi-gcc -dumpversion | cut -d. -f1)"
 if [ "$GCCMAJ" -gt 10 ]; then
@@ -32,7 +32,7 @@ if [ "$GCCMAJ" -gt 10 ]; then
   grep -q -- '-Wno-error=address' "$MK" || \
     sed -i 's/^\(CWARN *+\?= .*\)$/\1 -Wno-error=address/' "$MK"
   WFLAGS=(--disable-Werror)
-  echo "(not: GCC $GCCMAJ algilandi, -Wno-error=address ve --disable-Werror kullaniliyor)"
+  echo "(note: GCC $GCCMAJ detected, using -Wno-error=address and --disable-Werror)"
 fi
 
 cd "$AP"
@@ -47,4 +47,4 @@ for v in "${VEHICLES[@]}"; do
   cp "build/$BOARD/bin/$n.apj" "$OUT/"
 done
 (cd "$OUT" && sha256sum ${BOARD}_bl.bin ${BOARD}_bl.hex ardu*.apj > SHA256SUMS)
-echo "TAMAM: ciktilar $OUT"
+echo "OK: outputs in $OUT"

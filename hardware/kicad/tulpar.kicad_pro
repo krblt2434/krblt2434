@@ -210,7 +210,7 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "Guc",
+        "name": "Power",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.4,
@@ -227,7 +227,7 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "Ray",
+        "name": "Rail",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.25,
@@ -243,111 +243,111 @@
     "netclass_assignments": null,
     "netclass_patterns": [
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_DSM"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_ETH"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_FMU"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_FMU_A"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_IO_A"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_SD"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_SENS1"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_SENS2"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_SENS3"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "+3V3_SENS4"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "+5V_HIPOWER"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "+5V_PERIPH"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "BUCK_SW"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "FMU_VCAP_F13"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "FMU_VCAP_M10"
       },
       {
-        "netclass": "Ray",
+        "netclass": "Rail",
         "pattern": "GND"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "HEATER_D"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "LT_VS1"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "LT_VS2"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "LT_VS3"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "USB_VBUS"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "VBAT3"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "VDD_5V_IN"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "VDD_BRICK1"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "VDD_BRICK2"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "VDD_BRICK3"
       },
       {
-        "netclass": "Guc",
+        "netclass": "Power",
         "pattern": "VSERVO"
       }
     ]

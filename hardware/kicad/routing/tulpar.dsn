@@ -397,7 +397,7 @@
       (place D2 63000.000000 -72000.000000 front 0.000000 (PN PMEG3050EP))
     )
     (component Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical
-      (place J20 161000.000000 -67000.000000 front 0.000000 (PN "IO PWM sinyal/GND"))
+      (place J20 161000.000000 -67000.000000 front 0.000000 (PN "IO PWM signal/GND"))
     )
     (component Capacitor_SMD:C_0805_2012Metric
       (place C53 72318.252000 -109183.971000 front 0.000000 (PN 22u))
@@ -482,7 +482,7 @@
       (place BZ1 62000.000000 -96500.000000 front 0.000000 (PN "CMT-8530S-SMT"))
     )
     (component Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical
-      (place J21 156500.000000 -67000.000000 front 0.000000 (PN "IO PWM servo rayı"))
+      (place J21 156500.000000 -67000.000000 front 0.000000 (PN "IO PWM servo rail"))
     )
     (component "tulpar:Bosch_LGA-10_2x2mm_P0.5mm"
       (place U7 147000.000000 -124000.000000 front 0.000000 (PN BMP581))

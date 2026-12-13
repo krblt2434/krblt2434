@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,12 +24,12 @@
 <body>
 <div id="ui">
   <h1>TULPAR H7</h1>
-  <button data-view="iso">İzometrik</button>
-  <button data-view="top">Üst</button>
-  <button data-view="bottom">Alt</button>
-  <button id="parts" aria-pressed="true">Bileşenler</button>
+  <button data-view="iso">Isometric</button>
+  <button data-view="top">Top</button>
+  <button data-view="bottom">Bottom</button>
+  <button id="parts" aria-pressed="true">Components</button>
 </div>
-<div id="status">Yükleniyor…</div>
+<div id="status">Loading…</div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -79,14 +79,14 @@ new GLTFLoader().load('tulpar.glb', (gltf) => {
   const root = gltf.scene;
   scene.add(root);
   root.updateMatrixWorld(true);
-  // kart gövdesi = yatay alanı en büyük mesh (STEP'te "tulpar PCB")
+  // board body = mesh with the largest horizontal area ("tulpar PCB" in the STEP)
   let board = null, best = 0;
   root.traverse((o) => {
     if (!o.isMesh) return;
     const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
     if (s.x * s.z > best) { best = s.x * s.z; board = o; }
   });
-  // gövde birden çok yüz mesh'ine bölünmüş olabilir: ebeveyn grubunun tamamı karttır
+  // the body may be split into several face meshes: the whole parent group is the board
   const body = board.parent && board.parent !== root ? board.parent : board;
   const inBody = new Set(); body.traverse((o) => inBody.add(o));
   root.traverse((o) => { if (o.isMesh && !inBody.has(o)) parts.push(o); });
@@ -105,10 +105,10 @@ new GLTFLoader().load('tulpar.glb', (gltf) => {
   mk('top.png', false, bb.max.y + 0.00002, -Math.PI / 2);
   mk('bottom.png', true, bb.min.y - 0.00002, Math.PI / 2);
   setView('iso');
-  status.textContent = 'Sürükle: döndür · Sağ tık: kaydır · Tekerlek: yakınlaş';
+  status.textContent = 'Drag: rotate · Right click: pan · Wheel: zoom';
   window.__ready = true;
-}, undefined, (e) => { status.textContent = 'Model yüklenemedi: ' + e.message +
-  ' (dosyayı bir yerel sunucu ile açın: python3 -m http.server)'; });
+}, undefined, (e) => { status.textContent = 'Model failed to load: ' + e.message +
+  ' (open the file through a local server: python3 -m http.server)'; });
 
 document.querySelectorAll('[data-view]').forEach((b) =>
   b.addEventListener('click', () => setView(b.dataset.view)));

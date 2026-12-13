@@ -1,5 +1,5 @@
 (footprint "PNI_Sen-XY-f" (version 20221018) (generator tulpar_pcbgen) (layer "F.Cu")
-  (descr "PNI Sen-XY-f bobini (pn 13104), RM3100 kılavuzu şekil 3-1/3-3. Ped 1 = DRVP ucu")
+  (descr "PNI Sen-XY-f sensor coil (pn 13104), RM3100 user manual figure 3-1/3-3. Pad 1 = DRVP terminal")
   (attr smd)
   (fp_text reference "REF**" (at 0 -2.00) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (fp_text value "PNI_Sen-XY-f" (at 0 2.00) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))

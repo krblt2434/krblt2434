@@ -1,5 +1,5 @@
-** Drc report for /home/user/krblt2434/hardware/pcbgen/../kicad/tulpar.kicad_pcb **
-** Created on 2026-12-13 22:06:47 **
+** Drc report for ../kicad/tulpar.kicad_pcb **
+** Created on 2026-12-13 22:46:04 **
 
 ** Found 553 DRC violations **
 [silk_overlap]: Silkscreen overlap

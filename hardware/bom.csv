@@ -1,44 +1,44 @@
-Ref,Adet,Parca No,Uretici,Aciklama,Kategori
-U1,1,STM32H753IIK6,STMicroelectronics,"Cortex-M7 480MHz, 2MB Flash, 1MB RAM, UFBGA176, AES/HASH",Islemci
-U2,1,STM32F103C8T6,STMicroelectronics,"IO MCU, Cortex-M3 72MHz, LQFP48",Islemci
-U3,1,ICM-45686,TDK InvenSense,"6 eksen IMU (IMU1), SPI",Sensor
-U4,1,ICM-42688-P,TDK InvenSense,"6 eksen IMU (IMU2), SPI",Sensor
-U5,1,BMI088,Bosch,"6 eksen IMU, titresime dayanikli (IMU3), SPI",Sensor
-U6,1,ICP-20100,TDK InvenSense,"Barometre #1, +/-1 Pa, I2C",Sensor
-U7,1,BMP581,Bosch,"Barometre #2, I2C",Sensor
-U8,1,13156 (MagI2C ASIC),PNI Sensor,"RM3100 surucu ASIC, MLF-28 4x4, I2C 0x20 (pad altina lehim YOK)",Sensor
-L1,2,13104 (Sen-XY-f),PNI Sensor,"RM3100 X/Y bobini",Sensor
-L3,1,13101 (Sen-Z-f),PNI Sensor,"RM3100 Z bobini (polarite isareti = pad 1)",Sensor
-U9,1,FM25V02A-DGTR,Infineon,"256 Kbit SPI FRAM",Bellek
-U10,1,ATECC608B-SSHDA,Microchip,"Guvenli eleman (opsiyonel), I2C",Guvenlik
-U11,1,LAN8742AI-CZ,Microchip,"10/100 Ethernet PHY, RMII",Arayuz
-U12,2,TCAN1044VDRBRQ1,Texas Instruments,"CAN FD transceiver, 1.8V IO",Arayuz
-U13,1,LTC4417IUF,Analog Devices,"3 girisli oncelikli ideal-diyot PowerPath",Guc
-U14,1,LMR36510ADDA,Texas Instruments,"65V 1A senkron buck (POWER3)",Guc
-D2,1,PMEG3050EP,Nexperia,"USB VBUS Schottky (en dusuk oncelik)",Guc
-U16,2,INA228AIDGSR,Texas Instruments,"85V 20 bit dijital guc olcer (POWER1/2 modullerinde)",Guc
-U17,1,TLV75733PDBVR,Texas Instruments,"1A LDO, 3V3_FMU",Guc
-U18,4,TPS7A2033PDBVR,Texas Instruments,"300mA dusuk gurultulu LDO, 3V3_SENS1..4",Guc
-U19,1,TPS22918DBVR,Texas Instruments,"Yuk anahtari, 3V3_SD",Guc
-U20,2,AP22814BW5-7,Diodes Inc,"3A akim sinirli 5V anahtar, aktif-dusuk EN (HIPOWER/PERIPH)",Guc
-U21,1,TPS3808G33DBVR,Texas Instruments,"Reset denetleyici",Guc
-Y1,1,7M-16.000MAAJ-T,TXC,"16 MHz kristal, FMU",Saat
-Y2,1,7M-8.000MAAJ-T,TXC,"8 MHz kristal, IO MCU",Saat
-Y3,1,7M-25.000MAAJ-T,TXC,"25 MHz kristal, Ethernet PHY",Saat
-Q1,2,AO3400A,Alpha & Omega,"N-MOSFET, IMU isitici ve buzzer",Guc
-Q2,7,AO3401A,Alpha & Omega,"P-MOSFET, LTC4417 yol anahtarlari (6) ve PHY guc anahtari (1)",Guc
-T1,1,HX1188NL,Pulse,"10/100 Ethernet manyetik",Arayuz
-R_HTR,2,"33R 1W 2512",Yageo,"Isitici direnci",Pasif
-D1,3,SMBJ6.0A,Littelfuse,"TVS, guc girisleri",Koruma
-D2,1,SMBJ12A,Littelfuse,"TVS, servo rayi",Koruma
-D3,8,TPD4E05U06DQAR,Texas Instruments,"4 kanal ESD dizisi",Koruma
-LED1,1,ASMB-MTB1-0A3A2,Broadcom,"RGB durum LED",Gosterge
-BZ1,1,CMT-8530S-SMT,CUI,"Buzzer (harici GPS modulunde de olabilir)",Gosterge
-J1,1,"USB4105-GF-A",GCT,"USB-C konnektor",Konnektor
-J2,1,"DM3D-SF",Hirose,"microSD push-push",Konnektor
-J3,2,DF40C-100DS-0.4V,Hirose,"Kart-kart 100 pin (cekirdek)",Konnektor
-J4,2,DF40C-100DP-0.4V,Hirose,"Kart-kart 100 pin (tasiyici)",Konnektor
-J5,4,SM04B-GHS-TB,JST,"GH 4 pin (CAN1, CAN2, I2C, ADC, SERIAL6 icin artirin)",Konnektor
-J6,6,SM06B-GHS-TB,JST,"GH 6 pin (POWER1/2, TELEM1-3, GPS2)",Konnektor
-J7,1,SM10B-GHS-TB,JST,"GH 10 pin (GPS1, FMU PWM)",Konnektor
-J8,1,XT30PW-M,Amass,"POWER3 batarya girisi",Konnektor
+Ref,Qty,Part No,Manufacturer,Description,Category
+U1,1,STM32H753IIK6,STMicroelectronics,"Cortex-M7 480MHz, 2MB Flash, 1MB RAM, UFBGA176, AES/HASH",Processor
+U2,1,STM32F103C8T6,STMicroelectronics,"IO MCU, Cortex-M3 72MHz, LQFP48",Processor
+U3,1,ICM-45686,TDK InvenSense,"6-axis IMU (IMU1), SPI",Sensor
+U4,1,ICM-42688-P,TDK InvenSense,"6-axis IMU (IMU2), SPI",Sensor
+U5,1,BMI088,Bosch,"6-axis IMU, vibration robust (IMU3), SPI",Sensor
+U6,1,ICP-20100,TDK InvenSense,"Barometer #1, +/-1 Pa, I2C",Sensor
+U7,1,BMP581,Bosch,"Barometer #2, I2C",Sensor
+U8,1,13156 (MagI2C ASIC),PNI Sensor,"RM3100 driver ASIC, MLF-28 4x4, I2C 0x20 (NO solder under the centre pad)",Sensor
+L1,2,13104 (Sen-XY-f),PNI Sensor,"RM3100 X/Y sensor coil",Sensor
+L3,1,13101 (Sen-Z-f),PNI Sensor,"RM3100 Z sensor coil (polarity mark = pad 1)",Sensor
+U9,1,FM25V02A-DGTR,Infineon,"256 Kbit SPI FRAM",Memory
+U10,1,ATECC608B-SSHDA,Microchip,"Secure element (optional), I2C",Security
+U11,1,LAN8742AI-CZ,Microchip,"10/100 Ethernet PHY, RMII",Interface
+U12,2,TCAN1044VDRBRQ1,Texas Instruments,"CAN FD transceiver, 1.8V IO",Interface
+U13,1,LTC4417IUF,Analog Devices,"3-input prioritized ideal-diode PowerPath",Power
+U14,1,LMR36510ADDA,Texas Instruments,"65V 1A synchronous buck (POWER3)",Power
+D2,1,PMEG3050EP,Nexperia,"USB VBUS Schottky (lowest priority)",Power
+U16,2,INA228AIDGSR,Texas Instruments,"85V 20-bit digital power monitor (on the POWER1/2 modules)",Power
+U17,1,TLV75733PDBVR,Texas Instruments,"1A LDO, 3V3_FMU",Power
+U18,4,TPS7A2033PDBVR,Texas Instruments,"300mA low-noise LDO, 3V3_SENS1..4",Power
+U19,1,TPS22918DBVR,Texas Instruments,"Load switch, 3V3_SD",Power
+U20,2,AP22814BW5-7,Diodes Inc,"3A current-limited 5V switch, active-low EN (HIPOWER/PERIPH)",Power
+U21,1,TPS3808G33DBVR,Texas Instruments,"Reset supervisor",Power
+Y1,1,7M-16.000MAAJ-T,TXC,"16 MHz crystal, FMU",Clock
+Y2,1,7M-8.000MAAJ-T,TXC,"8 MHz crystal, IO MCU",Clock
+Y3,1,7M-25.000MAAJ-T,TXC,"25 MHz crystal, Ethernet PHY",Clock
+Q1,2,AO3400A,Alpha & Omega,"N-MOSFET, IMU heater and buzzer",Power
+Q2,7,AO3401A,Alpha & Omega,"P-MOSFET, LTC4417 path switches (6) and PHY power switch (1)",Power
+T1,1,HX1188NL,Pulse,"10/100 Ethernet magnetics",Interface
+R_HTR,2,"33R 1W 2512",Yageo,"Heater resistor",Passive
+D1,3,SMBJ6.0A,Littelfuse,"TVS, power inputs",Protection
+D2,1,SMBJ12A,Littelfuse,"TVS, servo rail",Protection
+D3,8,TPD4E05U06DQAR,Texas Instruments,"4-channel ESD array",Protection
+LED1,1,ASMB-MTB1-0A3A2,Broadcom,"RGB status LED",Indicator
+BZ1,1,CMT-8530S-SMT,CUI,"Buzzer (may also be on the external GPS module)",Indicator
+J1,1,"USB4105-GF-A",GCT,"USB-C connector",Connector
+J2,1,"DM3D-SF",Hirose,"microSD push-push",Connector
+J3,2,DF40C-100DS-0.4V,Hirose,"Board-to-board 100 pin (core)",Connector
+J4,2,DF40C-100DP-0.4V,Hirose,"Board-to-board 100 pin (carrier)",Connector
+J5,4,SM04B-GHS-TB,JST,"GH 4 pin (CAN1, CAN2, I2C, ADC; add more for SERIAL6)",Connector
+J6,6,SM06B-GHS-TB,JST,"GH 6 pin (POWER1/2, TELEM1-3, GPS2)",Connector
+J7,1,SM10B-GHS-TB,JST,"GH 10 pin (GPS1, FMU PWM)",Connector
+J8,1,XT30PW-M,Amass,"POWER3 battery input",Connector

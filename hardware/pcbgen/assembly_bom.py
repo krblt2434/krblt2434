@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Montaj BOM'u: karttaki gerçek parçalardan, kondansatörlerin bağlı olduğu
-ağa göre en düşük gerilim değeri ve dielektrik önerisiyle.
+"""Assembly BOM: built from the actual parts on the board, with the minimum voltage
+rating and a dielectric suggestion for each capacitor based on the nets it connects to.
 
-Kullanım: python3 assembly_bom.py <kart.kicad_pcb> <çıktı.csv>
+Usage: python3 assembly_bom.py <board.kicad_pcb> <output.csv>
 """
 import csv
 import re
@@ -11,19 +11,19 @@ from collections import OrderedDict
 
 import pcbnew
 
-# Değeri doğrudan parça numarası olmayan parçalar için üretici parça no.
+# Manufacturer part number for parts whose value is not itself a part number.
 MPN = {
     'RM3100': 'PNI 13156 (MagI2C ASIC)',
     'Sen-XY-f': 'PNI 13104',
     'Sen-Z-f': 'PNI 13101',
 }
 
-# Montajı yapılmayan (lehim köprüsü vb.) footprint'ler
+# Footprints that are not assembled (solder jumpers etc.)
 DNP_FP = ('SolderJumper',)
 
 
 def cap_net_volt(nets):
-    """Kondansatörün GND dışı ağlarından gereken en düşük gerilim değeri (V)."""
+    """Minimum voltage rating (V) required by the capacitor's non-GND nets."""
     need = 6.3
     for n in nets:
         if n.startswith('VBAT3') and not n.endswith('_SENS'):
@@ -66,7 +66,7 @@ def main(pcb, out):
         volt = diel = ''
         if ref.startswith('C') and not re.match(r'^[A-Z]', val):
             m = re.search(r'/(\d+)\s*k?V', val)
-            if m:  # değer gerilimi zaten içeriyor (ör. 100n/100V, 1n/2kV)
+            if m:  # value already includes the voltage (e.g. 100n/100V, 1n/2kV)
                 volt = val.split('/')[1]
             else:
                 volt = f'{cap_net_volt(nets):g}V'
@@ -85,15 +85,15 @@ def main(pcb, out):
 
     with open(out, 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
-        w.writerow(['Adet', 'Deger', 'Uretici_Parca_No', 'Kilif', 'Gerilim_min', 'Dielektrik',
-                    'Tolerans', 'Montaj', 'Referanslar'])
+        w.writerow(['Qty', 'Value', 'Manufacturer_PN', 'Footprint', 'Voltage_min', 'Dielectric',
+                    'Tolerance', 'Assembly', 'References'])
         for (val, fpid, volt, diel), r in sorted(rows.items(),
                                                  key=lambda kv: refkey(min(kv[1]['refs'], key=refkey))):
             refs = sorted(r['refs'], key=refkey)
-            mont = 'Delik (parca yok)' if r['hole'] else 'TAKMA (DNP)' if r['dnp'] else ('SMD ust' if r['smd'] else 'THT')
+            mont = 'Hole (no part)' if r['hole'] else 'DO NOT PLACE (DNP)' if r['dnp'] else ('SMD top' if r['smd'] else 'THT')
             w.writerow([len(refs), val, MPN.get(val, ''), fpid, volt, diel, r['tol'], mont,
                         ' '.join(refs)])
-    print(f'{out}: {len(rows)} kalem')
+    print(f'{out}: {len(rows)} line items')
 
 
 if __name__ == '__main__':

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""STEP (renkli, KiCad çıktısı) -> GLB dönüştürücü.
+"""STEP (coloured, KiCad export) -> GLB converter.
 
-OpenCascade (pip: cadquery-ocp) gerektirir; KiCad'in python'u ile değil,
-OCP kurulu bir yorumlayıcıyla çalıştırın:
+Requires OpenCascade (pip: cadquery-ocp); run it with an interpreter that has OCP
+installed, not with KiCad's python:
     python step2glb.py girdi.step cikti.glb [sapma_mm]
 """
 import sys
@@ -26,7 +26,7 @@ def main(src, dst, deflection=0.05):
     rd.SetColorMode(True)
     rd.SetNameMode(True)
     if rd.ReadFile(src) != IFSelect_RetDone:
-        sys.exit(f'STEP okunamadı: {src}')
+        sys.exit(f'cannot read STEP: {src}')
     rd.Transfer(doc)
 
     st = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
@@ -42,8 +42,8 @@ def main(src, dst, deflection=0.05):
     cs.SetInputCoordinateSystem(RWMesh_CoordinateSystem.RWMesh_CoordinateSystem_Zup)
     ok = w.Perform(doc, StrMap(), Message_ProgressRange())
     if not ok:
-        sys.exit('GLB yazılamadı')
-    print(f'{dst} yazıldı')
+        sys.exit('cannot write GLB')
+    print(f'{dst} written')
 
 
 if __name__ == '__main__':

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Freerouting'in tamamlayamadığı son bağlantılar için A* labirent yönlendirici.
+"""A* maze router for the last connections Freerouting could not complete.
 
-0,1 mm ızgarada, kartın tüm sinyal katmanlarında (iç GND düzlemleri hariç)
-arama yapar. Başka ağlara ait her bakır öğe, ağ sınıfı aralığı + yeni izin yarı
-genişliği (+ ızgara payı) kadar şişirilerek engel sayılır. Via konumu tüm sinyal
-katmanlarında via yarıçapı kadar boşluk ister. Aynı ağın kopuk iki parçası
-arasında en kısa yolu bulur. İzleri ve viaları ekler, bağlantı tamamlanana
-kadar sürer.
+Searches on a fine grid on all signal layers of the board (inner GND planes
+excluded). Every copper item of another net is an obstacle, inflated by the
+netclass clearance + half the new track width (+ a grid margin). A via position
+needs via-radius clearance on all signal layers. Finds the shortest path between
+two disconnected parts of the same net, adds the tracks and vias, and repeats
+until the net is connected.
 
-    python3 maze_route.py         # kart üzerinde yerinde çalışır
+    python3 maze_route.py         # works in place on the board
 """
 import heapq
 import math
@@ -18,9 +18,9 @@ import sys
 import numpy as np
 import pcbnew
 
-# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
-# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
-# Çıkarılan öğelere referans tutarak bu önlenir.
+# KiCad 7 Python: if the wrapper of an item removed from the board is garbage collected,
+# the SWIG type table gets corrupted (later Tracks()/Zones() calls return SwigPyObject).
+# Keeping references to removed items prevents this.
 _REMOVED = []
 
 
@@ -29,18 +29,18 @@ def _remove(board, item):
     _REMOVED.append(item)
 
 MM = pcbnew.FromMM
-G = 0.05                 # ızgara (mm); arama yalnızca ilgili pencerede
-SAFE = 0.015             # ızgara yuvarlaması için ek pay (mm)
+G = 0.05                 # grid (mm); search only within the relevant window
+SAFE = 0.015             # extra margin for grid rounding (mm)
 VIA_D, VIA_DRILL = 0.3, 0.15
-VIA_COST = 12            # bir via ≈ 1,2 mm iz maliyeti
-WIDTH = {'Guc': 0.15, 'Ray': 0.2}           # kalan Guc ağları algı hatları: düşük akım
-CLEAR = {'Guc': 0.15}
+VIA_COST = 12            # one via costs about 1.2 mm of track
+WIDTH = {'Power': 0.15, 'Rail': 0.2}           # remaining Power nets are sense lines: low current
+CLEAR = {'Power': 0.15}
 DEFAULT_W, DEFAULT_C = 0.1, 0.1
 
 
 class Grid:
     def __init__(self, board, window=None):
-        """window: (sol, üst, sağ, alt) mm; verilmezse tüm kart."""
+        """window: (left, top, right, bottom) mm; whole board if omitted."""
         self.board = board
         bb = board.GetBoardEdgesBoundingBox()
         bl, bt = pcbnew.ToMM(bb.GetLeft()), pcbnew.ToMM(bb.GetTop())
@@ -77,7 +77,7 @@ class Grid:
         return slice(iy1, iy2), slice(ix1, ix2)
 
     def seg_mask(self, x1, y1, x2, y2, r):
-        """(r) yarıçaplı kapsül içinde kalan hücreler: pencere ve maske döner."""
+        """Cells inside a capsule of radius r: returns window and mask."""
         sl = self.window(x1, y1, x2, y2, r)
         X, Y = self.X[sl], self.Y[sl]
         dx, dy = x2 - x1, y2 - y1
@@ -108,7 +108,7 @@ def net_class(board, net):
 
 
 def clear_map(board):
-    """Varsayılandan büyük aralık isteyen ağlar (ör. Guc)."""
+    """Nets that need more than the default clearance (e.g. Power)."""
     out = {}
     for n in board.GetNetsByName().keys():
         n = str(n)
@@ -119,7 +119,7 @@ def clear_map(board):
 
 
 def items_of(board):
-    """Katman başına bakır öğeler: (ağ, tür, geometri)."""
+    """Copper items per layer: (net, kind, geometry)."""
     out = []
     for t in board.Tracks():
         net = t.GetNetname()
@@ -145,12 +145,12 @@ def items_of(board):
 
 
 def soft(it):
-    """Kilitli olmayan iz/via: gerekirse sökülüp yeniden çizilebilir."""
+    """Unlocked track/via: can be ripped up and redrawn if needed."""
     return it[1] in ('seg', 'via') and not it[4].IsLocked() and it[0] != 'GND'
 
 
 def item_mask(grid, it, r):
-    """Bir öğenin (r) kadar şişirilmiş hücreleri: [(katman indeksi, pencere, maske)]."""
+    """Cells of an item inflated by r: [(layer index, window, mask)]."""
     lidx = {l: i for i, l in enumerate(grid.layers)}
     L = len(grid.layers)
     if it[1] == 'seg':
@@ -167,8 +167,8 @@ def item_mask(grid, it, r):
 
 
 def blocked_maps(grid, items, net, half_w, clear, split=False, clear_of=None):
-    """İz ve via için engel haritaları (katman başına).
-    split=True: kilitsiz iz/vialar ayrı 'yumuşak' haritalara konur."""
+    """Obstacle maps for tracks and vias (per layer).
+    split=True: unlocked tracks/vias go to separate 'soft' maps."""
     L = len(grid.layers)
     trk = np.zeros((L, grid.ny, grid.nx), bool)
     via = np.zeros((L, grid.ny, grid.nx), bool)
@@ -193,7 +193,7 @@ def blocked_maps(grid, items, net, half_w, clear, split=False, clear_of=None):
         elif g3[2] < wl or g3[0] > wr or g3[3] < wt or g3[1] > wb:
             continue
         if clear_of and clear_of.get(it[0], 0) > clear:
-            ce = clear_of[it[0]]                       # iki sınıfın büyük aralığı geçerli
+            ce = clear_of[it[0]]                       # the larger clearance of the two classes applies
             ri, rv = half_w + ce + SAFE, VIA_D / 2 + ce + SAFE
         else:
             ri, rv = ri0, rv0
@@ -206,14 +206,14 @@ def blocked_maps(grid, items, net, half_w, clear, split=False, clear_of=None):
             l, t, r_, b = it[3]
             lys = range(L) if it[2] == 'all' else [lidx[x] for x in it[2] if x in lidx]
             for arr, r in ((trk, ri), (via, rv)):
-                if it[5]:                                  # yuvarlak ped: tam daire
+                if it[5]:                                  # round pad: full circle
                     cx, cy = (l + r_) / 2, (t + b) / 2
                     sl, m = grid.seg_mask(cx, cy, cx, cy, it[5] + r)
                 else:
                     sl, m = grid.rect_mask(l, t, r_, b, r)
                 for i in lys:
                     arr[i][sl] |= m
-    # kart kenarı ve yasak alanlar
+    # board edge and keepouts
     bl, bt, br, bb_ = grid.board_box
     m = 0.35 + half_w
     edge = (grid.X < bl + m) | (grid.X > br - m) | (grid.Y < bt + m) | (grid.Y > bb_ - m)
@@ -263,7 +263,7 @@ def clusters(board, net):
 
 
 def cells_of(grid, group, half_w):
-    """Bir grubun bakırı üzerindeki hücreler: {(katman, iy, ix)} (hedef/kaynak)."""
+    """Cells on a group's copper: {(layer, iy, ix)} (target/source)."""
     lidx = {l: i for i, l in enumerate(grid.layers)}
     out = set()
     for it in group:
@@ -305,7 +305,7 @@ def astar(grid, trk, via, src, dst, max_nodes=3_000_000, strk=None, svia=None, p
     dst_xy = np.array([(iy, ix) for _, iy, ix in dst])
     dst_set = dst
 
-    # sezgisel: hedef kümesinin sınırlayıcı kutusuna uzaklık (ucuz)
+    # heuristic: distance to the target set's bounding box (cheap)
     y1, x1 = dst_xy.min(0)
     y2, x2 = dst_xy.max(0)
 
@@ -396,12 +396,12 @@ def commit(board, grid, path, net, width):
 
 
 def dogbone(board, grid, via_map, group, net):
-    """Tek başına kalmış bir BGA bilyesine çapraz boşlukta via + kısa iz ekler."""
+    """Adds a via in the diagonal gap + a short track to an isolated BGA ball."""
     pads = [x for x in group if isinstance(x, pcbnew.PAD)]
     if len(group) != 1 or not pads:
         return False
     p = pads[0]
-    if p.GetParentAsString() != 'U1':                 # yalnızca FMU BGA'sı
+    if p.GetParentAsString() != 'U1':                 # FMU BGA only
         return False
     x, y = pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)
     for dx, dy in ((-0.325, -0.325), (0.325, -0.325), (-0.325, 0.325), (0.325, 0.325)):
@@ -450,7 +450,7 @@ def net_window(board, net, margin=8.0):
 
 
 def rip_conflicts(board, grid, path, net, w, c):
-    """Yeni yolun aralığına giren kilitsiz başka ağ izlerini/vialarını söker."""
+    """Rips up unlocked tracks/vias of other nets that violate the new path's clearance."""
     items = [it for it in items_of(board) if it[0] != net and soft(it)]
     cells = set(path)
     via_cells = {(iy, ix) for (a, b) in zip(path, path[1:]) if a[0] != b[0] for _, iy, ix in (a,)}
@@ -478,7 +478,7 @@ def rip_conflicts(board, grid, path, net, w, c):
 
 
 def cleanup_dangling(board):
-    """Sökme sonrası ucu boşta kalan iz parçalarını temizler."""
+    """Removes track pieces left dangling after a rip-up."""
     removed = 0
     for _ in range(50):
         board.BuildConnectivity()
@@ -505,7 +505,7 @@ def route(board, nets=None, log=None, max_rips=12):
         net = queue.pop(0)
         tries[net] = tries.get(net, 0) + 1
         if tries[net] > 6:
-            log.append(f'{net}: vazgeçildi')
+            log.append(f'{net}: given up')
             continue
         cls = net_class(board, net)
         w, c = WIDTH.get(cls, DEFAULT_W), CLEAR.get(cls, DEFAULT_C)
@@ -532,10 +532,10 @@ def route(board, nets=None, log=None, max_rips=12):
                     ripped = rip_conflicts(board, grid, path, net, w, c)
                     rips += 1
                     if ripped:
-                        log.append(f'{net}: söküldü -> {", ".join(sorted(ripped))}')
+                        log.append(f'{net}: ripped up -> {", ".join(sorted(ripped))}')
                         queue += [r for r in sorted(ripped) if r not in queue and r != 'GND']
             wc = w
-            if not path and w > DEFAULT_W:              # geniş iz sığmıyorsa ince izle dene
+            if not path and w > DEFAULT_W:              # if a wide track does not fit, try a thin one
                 wc = DEFAULT_W
                 trk, via, strk, svia = blocked_maps(grid, items_of(board), net, wc / 2, c, split=True,
                                                      clear_of=clear_map(board))
@@ -551,20 +551,20 @@ def route(board, nets=None, log=None, max_rips=12):
                         ripped = rip_conflicts(board, grid, path, net, wc, c)
                         rips += 1
                         if ripped:
-                            log.append(f'{net}: söküldü -> {", ".join(sorted(ripped))}')
+                            log.append(f'{net}: ripped up -> {", ".join(sorted(ripped))}')
                             queue += [r for r in sorted(ripped) if r not in queue and r != 'GND']
                 if path:
-                    log.append(f'{net}: {wc} mm ince izle geçildi')
+                    log.append(f'{net}: routed with a thin {wc} mm track')
             if not path:
-                log.append(f'{net}: yol bulunamadı ({len(groups)} parça)')
+                log.append(f'{net}: no path found ({len(groups)} parts)')
                 break
             nt, nv = commit(board, grid, path, net, wc)
-            log.append(f'{net}: {nt} iz, {nv} via eklendi')
+            log.append(f'{net}: {nt} tracks, {nv} vias added')
         cleanup_dangling(board)
         board.BuildConnectivity()
-        # sökülen ağların kopan parçaları kuyrukta
+        # broken parts of ripped-up nets are in the queue
     left = unconnected_nets(board)
-    log.append('kalan bağlanmamış ağlar: ' + (', '.join(left) if left else 'yok'))
+    log.append('remaining unconnected nets: ' + (', '.join(left) if left else 'none'))
     return log
 
 if __name__ == '__main__':

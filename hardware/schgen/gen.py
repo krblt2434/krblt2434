@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""TULPAR H7 şematik üreteci.
+"""TULPAR H7 schematic generator.
 
-Kullanım:  python3 hardware/schgen/gen.py
-Çıktı:     hardware/kicad/*.kicad_sch, tulpar.kicad_sym, proje dosyaları,
-           hardware/kicad/pin_report.csv, hardware/kicad/design.json
+Usage:   python3 hardware/schgen/gen.py
+Output:  hardware/kicad/*.kicad_sch, tulpar.kicad_sym, project files,
+         hardware/kicad/pin_report.csv, hardware/kicad/design.json
 
-FMU pin bağlantıları doğrudan firmware/ardupilot/TulparH7/hwdef.dat
-dosyasından okunur; böylece şematik ile firmware birbirinden ayrışamaz.
+FMU pin connections are read directly from firmware/ardupilot/TulparH7/hwdef.dat,
+so the schematic and the firmware cannot drift apart.
 """
 import csv
 import json
@@ -25,10 +25,10 @@ from schematic import Design, NC          # noqa: E402
 import custom_symbols                     # noqa: E402
 
 CUSTOM_LIB = custom_symbols.library_text()
-d = Design('tulpar', 'TULPAR H7 Uçuş Kontrol Kartı', CUSTOM_LIB)
+d = Design('tulpar', 'TULPAR H7 Flight Controller', CUSTOM_LIB)
 
 # ----------------------------------------------------------------------------
-# Yardımcılar
+# Helpers
 # ----------------------------------------------------------------------------
 _refs = defaultdict(int)
 
@@ -72,7 +72,7 @@ def TP(s, net):
 
 
 def GH(s, name, nets):
-    """JST-GH 1.25 mm yatay SMD konnektör."""
+    """JST-GH 1.25 mm horizontal SMD connector."""
     n = len(nets)
     fp = f'Connector_JST:JST_GH_SM{n:02d}B-GHS-TB_1x{n:02d}-1MP_P1.25mm_Horizontal'
     conn = {f'#{i + 1}': net for i, net in enumerate(nets)}
@@ -80,14 +80,14 @@ def GH(s, name, nets):
 
 
 def ESD4(s, lines):
-    """TPD4E05U06: 4 kanal ESD (D1+, D1-, D2+, D2-)."""
+    """TPD4E05U06: 4-channel ESD (D1+, D1-, D2+, D2-)."""
     lines = list(lines) + [NC] * (4 - len(lines))
     return s.add(ref('U'), 'Power_Protection:TPD4E05U06DQA', 'TPD4E05U06DQAR',
                  {'D1+': lines[0], 'D1-': lines[1], 'D2+': lines[2], 'D2-': lines[3], 'GND': 'GND', 'NC': NC})
 
 
 # ----------------------------------------------------------------------------
-# hwdef.dat okuma ve FMU ağ adları
+# hwdef.dat parsing and FMU net names
 # ----------------------------------------------------------------------------
 def parse_hwdef(path):
     pins = []
@@ -134,25 +134,25 @@ def fmu_net(label, func, rest):
 
 HWDEF_PINS = parse_hwdef(HWDEF)
 
-# hwdef'te olmayan ama şemada kullanılan FMU pinleri
+# FMU pins used in the schematic but not in hwdef
 FMU_EXTRA = {
     'PH0': 'FMU_OSC_IN', 'PH1': 'FMU_OSC_OUT',
     'PE12': 'EXT_SPI_SCK', 'PE13': 'EXT_SPI_MISO', 'PE14': 'EXT_SPI_MOSI', 'PF3': 'EXT_SPI_DRDY',
 }
 
 # ============================================================================
-# Sayfa 1: FMU (STM32H753)
+# Sheet 1: FMU (STM32H753)
 # ============================================================================
 s = d.sheet('fmu', 'FMU — STM32H753', paper='A1')
-s.note('FMU: STM32H753IIK6 (UFBGA176+25). GPIO bağlantıları hwdef.dat dosyasından otomatik üretilir.')
-s.note('Her VDD topu için 100 nF (topun yanına), VCAP için 2x 2.2 uF düşük ESR. VDDA/VREF+ ferrit ile ayrılır.')
+s.note('FMU: STM32H753IIK6 (UFBGA176+25). GPIO connections are generated from hwdef.dat.')
+s.note('100 nF per VDD ball (next to the ball), 2x 2.2 uF low-ESR on VCAP. VDDA/VREF+ isolated by a ferrite.')
 
 _, h7pins, _ = d.sym('MCU_ST_STM32H7:STM32H753IIKx')
 h7names = {p['name'] for p in h7pins}
 fmu = {}
 for pin, label, func, rest in HWDEF_PINS:
     name = pin if pin in h7names else pin + '_C'
-    assert name in h7names, f'{pin} sembolde yok'
+    assert name in h7names, f'{pin} not in symbol'
     fmu[name] = fmu_net(label, func, rest)
 for pin, net in FMU_EXTRA.items():
     assert pin not in fmu, pin
@@ -181,7 +181,7 @@ PWR_FLAG(s, '+3V3_FMU_A')
 C(s, '1u', '+3V3_FMU_A')
 C(s, '100n', '+3V3_FMU_A')
 C(s, '10n', '+3V3_FMU_A')
-# saat: 16 MHz
+# clock: 16 MHz
 s.add(ref('Y'), 'Device:Crystal_GND24', '16MHz ±10ppm', {'#1': 'FMU_OSC_IN', '#3': 'FMU_OSC_OUT', '#2': 'GND', '#4': 'GND'},
       footprint='Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm', fields={'MPN': '7M-16.000MAAJ-T'})
 C(s, '10p', 'FMU_OSC_IN')
@@ -190,7 +190,7 @@ C(s, '10p', 'FMU_OSC_OUT')
 R(s, '10k', 'FMU_BOOT0', 'GND')
 TP(s, 'FMU_BOOT0')
 C(s, '100n', 'FMU_NRST')
-# durum LED'i (RGB, ortak anot)
+# status LED (RGB, common anode)
 s.add(ref('D'), 'Device:LED_RABG', 'ASMB-MTB1-0A3A2', {'A': '+3V3_FMU', 'RK': 'LED_R_K', 'GK': 'LED_G_K', 'BK': 'LED_B_K'},
       footprint='LED_SMD:LED_Avago_PLCC4_3.2x2.8mm_CW')
 R(s, '1k', 'LED_R_K', 'LED_RED')
@@ -201,20 +201,20 @@ s.add(ref('U'), 'tulpar:FM25V02A', 'FM25V02A-DGTR', {'VDD': '+3V3_FMU', 'VSS': '
       'D': 'FRAM_MOSI', 'Q': 'FRAM_MISO', '~{W}': '+3V3_FMU', '~{HOLD}': '+3V3_FMU'})
 C(s, '100n', '+3V3_FMU')
 R(s, '10k', 'FRAM_CS', '+3V3_FMU')
-# donanım sürüm / revizyon bölücüleri (PG0 ile sürülür)
+# hardware version / revision dividers (driven by PG0)
 R(s, '10k', 'HW_VER_REV_DRIVE', 'HW_VER_SENS')
-R(s, '10k', 'HW_VER_SENS', 'GND')          # sürüm A: 1/2
+R(s, '10k', 'HW_VER_SENS', 'GND')          # version A: 1/2
 R(s, '10k', 'HW_VER_REV_DRIVE', 'HW_REV_SENS')
-R(s, '4.7k', 'HW_REV_SENS', 'GND')         # revizyon A
+R(s, '4.7k', 'HW_REV_SENS', 'GND')         # revision A
 TP(s, 'nARMED')
 TP(s, 'ADC_SPARE')
 
 # ============================================================================
-# Sayfa 2: Sensörler
+# Sheet 2: Sensors
 # ============================================================================
-s = d.sheet('sensors', 'Sensörler — 3 IMU, 2 baro, pusula, ısıtıcı', paper='A2')
-s.note('Her IMU ayrı SPI hattında ve ayrı LDO (SENS1..3) üzerindedir; baro + pusula SENS4 üzerindedir.')
-s.note('IMU alt kartı ısıtıcısı: 2x 33R paralel @ VDD_5V_IN = ~1.5 W, PB10 PWM ile 45 °C.')
+s = d.sheet('sensors', 'Sensors - 3 IMUs, 2 baros, compass, heater', paper='A2')
+s.note('Each IMU has its own SPI bus and LDO (SENS1..3); baros + compass are on SENS4.')
+s.note('IMU heater: 2x 33R in parallel @ VDD_5V_IN = ~1.5 W, 45 C via PB10 PWM.')
 
 s.add(ref('U'), 'tulpar:ICM-45686', 'ICM-45686', {'VDD': '+3V3_SENS1', 'VDDIO': '+3V3_SENS1', 'GND': 'GND',
       'AP_CS': 'IMU1_CS', 'AP_SCLK': 'IMU1_SCK', 'AP_SDIO': 'IMU1_MOSI', 'AP_SDO': 'IMU1_MISO',
@@ -239,23 +239,23 @@ C(s, '100n', '+3V3_SENS3')
 C(s, '1u', '+3V3_SENS3')
 
 for cs in ('IMU1_CS', 'IMU2_CS', 'BMI088_A_CS', 'BMI088_G_CS'):
-    R(s, '10k', cs, '+3V3_FMU')     # CS'ler boştayken pasif
+    R(s, '10k', cs, '+3V3_FMU')     # CS inactive when idle
 
-# ICP-20100: CSB yüksek = I2C; AD0 yüksek = 0x64 (hwdef: BARO ICP201XX I2C:0:0x64); RESV -> GND
+# ICP-20100: CSB high = I2C; AD0 high = 0x64 (hwdef: BARO ICP201XX I2C:0:0x64); RESV -> GND
 s.add(ref('U'), 'tulpar:ICP-20100', 'ICP-20100', {'VDD': '+3V3_SENS4', 'VDDIO': '+3V3_SENS4', 'VSS': 'GND',
       'SCL': 'I2C4_SCL', 'SDA/SDIO/SDI': 'I2C4_SDA', 'CSB': '+3V3_SENS4', 'SDO/AD0': '+3V3_SENS4',
       'RESV': 'GND', 'INT': NC})
 C(s, '100n', '+3V3_SENS4')
 C(s, '1u', '+3V3_SENS4')
 
-# BMP581: CSB yüksek = I2C; SDO düşük = 0x46 (hwdef: BARO BMP581 I2C:2:0x46)
+# BMP581: CSB high = I2C; SDO low = 0x46 (hwdef: BARO BMP581 I2C:2:0x46)
 s.add(ref('U'), 'tulpar:BMP581', 'BMP581', {'VDD': '+3V3_SENS4', 'VDDIO': '+3V3_SENS4', 'VSS': 'GND',
       'SCK': 'I2C2_SCL', 'SDI': 'I2C2_SDA', 'SDO': 'GND', 'CSB': '+3V3_SENS4', 'INT': 'BARO2_INT'})
 C(s, '100n', '+3V3_SENS4')
 
-# RM3100 = MagI2C ASIC + 2x Sen-XY-f + Sen-Z-f (PNI kılavuzu Doc 1017252 şekil 4-2).
-# Her eksen: DRVP -[121R]- (INP, bobin ucu 1)   bobin ucu 2 (INN) -[121R]- DRVN.
-# Bobin yönleri şekil 4-4 (NED): X ileri (+x), Y sağ (+y kart görünüşü), Z aşağı.
+# RM3100 = MagI2C ASIC + 2x Sen-XY-f + Sen-Z-f (PNI manual Doc 1017252 fig. 4-2).
+# Each axis: DRVP -[121R]- (INP, coil end 1)   coil end 2 (INN) -[121R]- DRVN.
+# Coil directions per fig. 4-4 (NED): X forward (+x), Y right (+y board view), Z down.
 s.add(ref('U'), 'tulpar:RM3100_MagI2C', 'RM3100', {'AVDD': '+3V3_SENS4', 'DVDD': '+3V3_SENS4',
       'AVSS': 'GND', 'DVSS': 'GND', 'RES': 'GND', 'I2CEN': '+3V3_SENS4',
       'SCLK/SCL': 'I2C4_SCL', 'MOSI/SDA': 'I2C4_SDA', 'SSN/SA0': 'GND', 'MISO/SA1': 'GND',
@@ -265,8 +265,8 @@ s.add(ref('U'), 'tulpar:RM3100_MagI2C', 'RM3100', {'AVDD': '+3V3_SENS4', 'DVDD':
       'ZDRVP': 'MAG_ZDRVP', 'ZINP': 'MAG_ZP', 'ZINN': 'MAG_ZN', 'ZDRVN': 'MAG_ZDRVN'})
 C(s, '100n', '+3V3_SENS4')
 C(s, '10u', '+3V3_SENS4')
-R(s, '33k 1%', 'MAG_REXT', 'GND')                      # REXT: yüksek hızlı saat (tablo 3-1)
-for ax in 'XYZ':                                       # bias dirençleri Rb = 121 Ω (tablo 3-1)
+R(s, '33k 1%', 'MAG_REXT', 'GND')                      # REXT: high-speed clock (table 3-1)
+for ax in 'XYZ':                                       # bias resistors Rb = 121 ohm (table 3-1)
     R(s, '121R 1%', f'MAG_{ax}DRVP', f'MAG_{ax}P')
     R(s, '121R 1%', f'MAG_{ax}DRVN', f'MAG_{ax}N')
 s.add(ref('L'), 'tulpar:Sen-XY-f', 'Sen-XY-f', {'DRVP': 'MAG_XP', 'DRVN': 'MAG_XN'})
@@ -282,7 +282,7 @@ R(s, '2.2k', 'I2C4_SDA', '+3V3_SENS4')
 R(s, '2.2k', 'I2C2_SCL', '+3V3_FMU')
 R(s, '2.2k', 'I2C2_SDA', '+3V3_FMU')
 
-# IMU ısıtıcı
+# IMU heater
 s.add(ref('Q'), 'Transistor_FET:AO3400A', 'AO3400A', {'G': 'HEATER_G', 'S': 'GND', 'D': 'HEATER_D'})
 R(s, '100', 'HEATER_EN', 'HEATER_G')
 R(s, '100k', 'HEATER_G', 'GND')
@@ -290,11 +290,11 @@ R(s, '33 1W', 'VDD_5V_IN', 'HEATER_D', fp='Resistor_SMD:R_2512_6332Metric')
 R(s, '33 1W', 'VDD_5V_IN', 'HEATER_D', fp='Resistor_SMD:R_2512_6332Metric')
 
 # ============================================================================
-# Sayfa 3: Güç
+# Sheet 3: Power
 # ============================================================================
-s = d.sheet('power', 'Güç — 3 giriş, LDO\'lar, yük anahtarları', paper='A1')
-s.note('LTC4417 öncelik: V1=POWER1 > V2=POWER2 > V3=POWER3 (buck). USB, Schottky ile en düşük öncelik.')
-s.note('UV/OV bölücü (787k/52.3k/169k): UV ~4.56 V, OV ~5.97 V. EN, ~SHDN, CAS, HYS bağlantısı datasheet ile doğrulanmalı.')
+s = d.sheet('power', 'Power - 3 inputs, LDOs, load switches', paper='A1')
+s.note('LTC4417 priority: V1=POWER1 > V2=POWER2 > V3=POWER3 (buck). USB via Schottky, lowest priority.')
+s.note('UV/OV divider (787k/52.3k/169k): UV ~4.56 V, OV ~5.97 V. Review EN, ~SHDN, CAS, HYS against the datasheet.')
 
 lt = {'V1': 'VDD_BRICK1', 'V2': 'VDD_BRICK2', 'V3': 'VDD_BRICK3', 'VOUT': 'VDD_5V_IN', 'GND': 'GND', 'PAD': 'GND',
       '~{VALID1}': 'VDD_BRICK_nVALID', '~{VALID2}': 'VDD_BRICK2_nVALID', '~{VALID3}': 'VDD_BRICK3_nVALID',
@@ -313,7 +313,7 @@ for i in (1, 2, 3):
     R(s, '787k', vin, f'LT_UV{i}')
     R(s, '52.3k', f'LT_UV{i}', f'LT_OV{i}')
     R(s, '169k', f'LT_OV{i}', 'GND')
-    # sırt sırta P-MOSFET'ler: giriş -> Qa -> VS -> Qb -> VOUT
+    # back-to-back P-MOSFETs: input -> Qa -> VS -> Qb -> VOUT
     s.add(ref('Q'), 'Transistor_FET:AO3401A', 'AO3401A', {'G': f'LT_G{i}', 'D': vin, 'S': f'LT_VS{i}'})
     s.add(ref('Q'), 'Transistor_FET:AO3401A', 'AO3401A', {'G': f'LT_G{i}', 'D': 'VDD_5V_IN', 'S': f'LT_VS{i}'})
     C(s, '10u', vin)
@@ -321,10 +321,10 @@ for i in (1, 2, 3):
 for n in ('VDD_BRICK_nVALID', 'VDD_BRICK2_nVALID', 'VDD_BRICK3_nVALID'):
     R(s, '10k', n, '+3V3_FMU')
 
-# USB, Schottky ile
+# USB, via Schottky
 s.add(ref('D'), 'Device:D_Schottky', 'PMEG3050EP', {'A': 'USB_VBUS', 'K': 'VDD_5V_IN'},
       footprint='Diode_SMD:D_SOD-128')
-# 5V ana ray
+# 5V main rail
 s.add(ref('D'), 'Device:D_TVS', 'SMBJ6.0A', {'A1': 'GND', 'A2': 'VDD_5V_IN'}, footprint='Diode_SMD:D_SMB')
 C(s, '22u', 'VDD_5V_IN')
 C(s, '22u', 'VDD_5V_IN')
@@ -333,12 +333,12 @@ R(s, '10k', 'VDD_5V_IN', 'VDD_5V_SENS')
 R(s, '10k', 'VDD_5V_SENS', 'GND')
 C(s, '100n', 'VDD_5V_SENS')
 
-# POWER3: 7-60 V batarya -> 5.3 V buck
+# POWER3: 7-60 V battery -> 5.3 V buck
 s.add(ref('D'), 'Device:D_TVS', 'SMBJ58A', {'A1': 'GND', 'A2': 'VBAT3'}, footprint='Diode_SMD:D_SMB')
 PWR_FLAG(s, 'VBAT3')
 C(s, '4.7u/100V', 'VBAT3')
 C(s, '4.7u/100V', 'VBAT3')
-C(s, '100n/100V', 'VBAT3', fp=FP_C0603)   # 7–60 V giriş
+C(s, '100n/100V', 'VBAT3', fp=FP_C0603)   # 7-60 V input
 s.add(ref('U'), 'Regulator_Switching:LMR36510ADDA', 'LMR36510ADDA', {'VIN': 'VBAT3', 'EN': 'BUCK_EN', 'PG': NC,
       'FB': 'BUCK_FB', 'VCC': 'BUCK_VCC', 'BOOT': 'BUCK_BOOT', 'SW': 'BUCK_SW', 'PGND': 'GND', 'PAD': 'GND'})
 R(s, '100k', 'VBAT3', 'BUCK_EN')
@@ -355,7 +355,7 @@ R(s, '200k', 'VBAT3', 'VBAT3_SENS')
 R(s, '10k', 'VBAT3_SENS', 'GND')           # 1/21: 60 V -> 2.86 V
 C(s, '100n', 'VBAT3_SENS')
 
-# LDO'lar
+# LDOs
 s.add(ref('U'), 'Regulator_Linear:TLV75733PDBV', 'TLV75733PDBVR', {'IN': 'VDD_5V_IN', 'GND': 'GND',
       'EN': 'VDD_5V_IN', 'OUT': '+3V3_FMU'})
 C(s, '1u', 'VDD_5V_IN')
@@ -363,12 +363,12 @@ C(s, '10u', '+3V3_FMU')
 for i in (1, 2, 3, 4):
     s.add(ref('U'), 'Regulator_Linear:TLV75733PDBV', 'TPS7A2033PDBVR',
           {'IN': 'VDD_5V_IN', 'GND': 'GND', 'EN': f'SENS{i}_EN', 'OUT': f'+3V3_SENS{i}'},
-          fields={'Not': 'TPS7A20 DBV pin yerleşimi TLV757 ile aynıdır'})
+          fields={'Note': 'TPS7A20 DBV pinout is identical to TLV757'})
     C(s, '1u', 'VDD_5V_IN')
     C(s, '2.2u', f'+3V3_SENS{i}')
     R(s, '100k', f'SENS{i}_EN', 'GND')
 
-# microSD ve DSM 3.3 V yük anahtarları
+# microSD and DSM 3.3 V load switches
 s.add(ref('U'), 'tulpar:TPS22918', 'TPS22918DBVR', {'VIN': '+3V3_FMU', 'GND': 'GND', 'ON': 'SD_PWR_EN',
       'CT': 'SD_CT', 'QOD': '+3V3_SD', 'VOUT': '+3V3_SD'})
 C(s, '1n', 'SD_CT')
@@ -380,7 +380,7 @@ C(s, '1n', 'DSM_CT')
 C(s, '1u', '+3V3_DSM')
 R(s, '100k', 'SPEKTRUM_PWR', 'GND')
 
-# harici 5 V rayları (aktif-düşük EN, açık-drenaj FLG)
+# external 5 V rails (active-low EN, open-drain FLG)
 for net, en, oc in (('+5V_HIPOWER', 'nVDD_5V_HIPOWER_EN', 'VDD_5V_HIPOWER_nOC'),
                     ('+5V_PERIPH', 'nVDD_5V_PERIPH_EN', 'VDD_5V_PERIPH_nOC')):
     s.add(ref('U'), 'Power_Management:AP22814BW5', 'AP22814BW5-7', {'IN': 'VDD_5V_IN', 'GND': 'GND',
@@ -389,18 +389,18 @@ for net, en, oc in (('+5V_HIPOWER', 'nVDD_5V_HIPOWER_EN', 'VDD_5V_HIPOWER_nOC'),
     R(s, '10k', oc, '+3V3_FMU')
     C(s, '22u', net)
 
-# reset denetleyici
+# reset supervisor
 s.add(ref('U'), 'Power_Supervisor:TPS3808DBV', 'TPS3808G33DBVR', {'VDD': '+3V3_FMU', 'GND': 'GND',
       'SENSE': '+3V3_FMU', '~{MR}': '+3V3_FMU', 'CT': 'RST_CT', '~{RESET}': 'FMU_NRST'})
 C(s, '1n', 'RST_CT')
 PWR_FLAG(s, 'GND')
 
 # ============================================================================
-# Sayfa 4: IO MCU (STM32F103)
+# Sheet 4: IO MCU (STM32F103)
 # ============================================================================
-s = d.sheet('iomcu', 'IO MCU — STM32F103 (8 PWM, RC giriş, failsafe)', paper='A2')
-s.note('Pin ataması ArduPilot iomcu referansı ile birebir aynıdır (iofirmware_f103_8MHz_*).')
-s.note('PB2 (BOOT1) ve BOOT0 10k ile GND. PB10/PB11 (SBUS çıkışı) kullanılmıyor.')
+s = d.sheet('iomcu', 'IO MCU - STM32F103 (8 PWM, RC input, failsafe)', paper='A2')
+s.note('Pin assignment is identical to the ArduPilot iomcu reference (iofirmware_f103_8MHz_*).')
+s.note('PB2 (BOOT1) and BOOT0 to GND via 10k. PB10/PB11 (SBUS out) unused.')
 io = {p['name']: NC for p in d.sym('MCU_ST_STM32F1:STM32F103C8Tx')[1] if re.match(r'^P[A-D]\d+$', p['name'])}
 io.update({'PA2': 'IO_TO_FMU', 'PA3': 'FMU_TO_IO',
            'PA0': 'IO_PWM1', 'PA1': 'IO_PWM2', 'PB8': 'IO_PWM3', 'PB9': 'IO_PWM4',
@@ -441,12 +441,12 @@ s.add(ref('J'), 'Connector_Generic:Conn_01x05', 'IO_SWD', {'#1': '+3V3_FMU', '#2
       '#4': 'IO_NRST', '#5': 'GND'}, footprint='Connector_PinHeader_1.27mm:PinHeader_1x05_P1.27mm_Vertical')
 
 # ============================================================================
-# Sayfa 5: Arayüzler — Ethernet, CAN FD, USB-C, microSD
+# Sheet 5: Interfaces - Ethernet, CAN FD, USB-C, microSD
 # ============================================================================
-s = d.sheet('interfaces', 'Arayüzler — Ethernet, CAN FD, USB-C, microSD', paper='A2')
-s.note('LAN8742A REFCLKO modu: 25 MHz kristal, 50 MHz REF_CLK PHY tarafından üretilir (LED2/nINTSEL = 0).')
-s.note('CAN transceiver: TCAN1044V (TJA1051T/3 ile pin uyumlu). 120R sonlandırma lehim köprüsü ile seçilir.')
-# Ethernet PHY güç anahtarı
+s = d.sheet('interfaces', 'Interfaces - Ethernet, CAN FD, USB-C, microSD', paper='A2')
+s.note('LAN8742A REFCLKO mode: 25 MHz crystal, 50 MHz REF_CLK generated by the PHY (LED2/nINTSEL = 0).')
+s.note('CAN transceiver: TCAN1044V (pin compatible with TJA1051T/3). 120R termination selected by solder jumper.')
+# Ethernet PHY power switch
 s.add(ref('Q'), 'Transistor_FET:AO3401A', 'AO3401A', {'G': 'PHY_PWR_nEN', 'S': '+3V3_FMU', 'D': '+3V3_ETH'})
 R(s, '100k', 'PHY_PWR_nEN', '+3V3_FMU')
 PWR_FLAG(s, '+3V3_ETH')
@@ -460,13 +460,13 @@ s.add(ref('U'), 'Interface_Ethernet:LAN8742A', 'LAN8742AI-CZ', {
 for _ in range(3):
     C(s, '100n', '+3V3_ETH')
 C(s, '4.7u', '+3V3_ETH')
-PWR_FLAG(s, 'ETH_VDDCR')   # PHY dahili 1.2 V regülatörü
+PWR_FLAG(s, 'ETH_VDDCR')   # PHY internal 1.2 V regulator
 C(s, '1u', 'ETH_VDDCR')
 C(s, '470n', 'ETH_VDDCR')
 R(s, '12.1k', 'ETH_RBIAS', 'GND')
-R(s, '10k', 'ETH_PHYAD0', 'GND')          # PHY adresi 0
-R(s, '10k', 'ETH_nINTSEL', 'GND')         # REFCLKO modu
-R(s, '10k', 'ETH_REGOFF', 'GND')          # dahili 1.2 V regülatör açık
+R(s, '10k', 'ETH_PHYAD0', 'GND')          # PHY address 0
+R(s, '10k', 'ETH_nINTSEL', 'GND')         # REFCLKO mode
+R(s, '10k', 'ETH_REGOFF', 'GND')          # internal 1.2 V regulator on
 for n in ('ETH_RMII_RXD0', 'ETH_RMII_RXD1', 'ETH_RMII_CRS_DV'):
     R(s, '10k', n, '+3V3_ETH')            # MODE[2:0] = 111
 R(s, '1.5k', 'ETH_MDIO', '+3V3_ETH')
@@ -483,7 +483,7 @@ C(s, '100n', 'ETH_CT')
 s.add(ref('T'), 'tulpar:HX1188NL', 'HX1188NL', {'TD+': 'ETH_TXP', 'TD-': 'ETH_TXN', 'TCT': 'ETH_CT',
       'RD+': 'ETH_RXP', 'RD-': 'ETH_RXN', 'RCT': 'ETH_CT', 'TX+': 'ETH_LINE_TX_P', 'TX-': 'ETH_LINE_TX_N',
       'RX+': 'ETH_LINE_RX_P', 'RX-': 'ETH_LINE_RX_N', 'TXCT': 'ETH_BS1', 'RXCT': 'ETH_BS2'})
-R(s, '75', 'ETH_BS1', 'ETH_BS')           # Bob Smith sonlandırma
+R(s, '75', 'ETH_BS1', 'ETH_BS')           # Bob Smith termination
 R(s, '75', 'ETH_BS2', 'ETH_BS')
 C(s, '1n/2kV', 'ETH_BS')
 
@@ -526,10 +526,10 @@ for n in ('SD_CMD', 'SD_D0', 'SD_D1', 'SD_D2', 'SD_D3'):
 C(s, '100n', '+3V3_SD')
 
 # ============================================================================
-# Sayfa 6: Konnektörler
+# Sheet 6: Connectors
 # ============================================================================
-s = d.sheet('connectors', 'Konnektörler — Pixhawk DS-009 uyumlu JST-GH', paper='A1')
-s.note('Pin 1 her konnektörde 5 V (veya giriş gerilimi). Harici sinyaller TPD4E05U06 ile ESD korumalıdır.')
+s = d.sheet('connectors', 'Connectors - Pixhawk DS-009 compatible JST-GH', paper='A1')
+s.note('Pin 1 is 5 V (or input voltage) on every connector. External signals are ESD protected by TPD4E05U06.')
 GH(s, 'POWER1', ['VDD_BRICK1', 'VDD_BRICK1', 'I2C2_SCL', 'I2C2_SDA', 'GND', 'GND'])
 GH(s, 'POWER2', ['VDD_BRICK2', 'VDD_BRICK2', 'I2C2_SCL', 'I2C2_SDA', 'GND', 'GND'])
 ESD4(s, ['I2C2_SCL', 'I2C2_SDA'])
@@ -564,10 +564,10 @@ C(s, '10n', 'ADC_6V6_DIV')
 GH(s, 'SPI', ['+5V_PERIPH', 'EXT_SPI_SCK', 'EXT_SPI_MISO', 'EXT_SPI_MOSI', 'EXT_SPI_CS', 'EXT_SPI_DRDY', 'GND'])
 ESD4(s, ['EXT_SPI_SCK', 'EXT_SPI_MISO', 'EXT_SPI_MOSI', 'EXT_SPI_CS'])
 GH(s, 'FMU PWM', ['VSERVO'] + [f'FMU_PWM{i}' for i in range(1, 9)] + ['GND'])
-s.add(ref('J'), 'Connector_Generic:Conn_02x08_Top_Bottom', 'IO PWM sinyal/GND',
+s.add(ref('J'), 'Connector_Generic:Conn_02x08_Top_Bottom', 'IO PWM signal/GND',
       {**{f'#{i}': f'IO_OUT{i}' for i in range(1, 9)}, **{f'#{i + 8}': 'GND' for i in range(1, 9)}},
       footprint='Connector_PinHeader_2.54mm:PinHeader_2x08_P2.54mm_Vertical')
-s.add(ref('J'), 'Connector_Generic:Conn_01x08', 'IO PWM servo rayı', {f'#{i}': 'VSERVO' for i in range(1, 9)},
+s.add(ref('J'), 'Connector_Generic:Conn_01x08', 'IO PWM servo rail', {f'#{i}': 'VSERVO' for i in range(1, 9)},
       footprint='Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical')
 s.add(ref('D'), 'Device:D_TVS', 'SMBJ12A', {'A1': 'GND', 'A2': 'VSERVO'}, footprint='Diode_SMD:D_SMB')
 PWR_FLAG(s, 'VSERVO')
@@ -577,7 +577,7 @@ s.add(ref('J'), 'Connector_Generic:Conn_01x03', 'DSM', {'#1': '+3V3_DSM', '#2': 
 ESD4(s, ['RC_IN', 'RSSI_IN', 'DSM_DATA'])
 GH(s, 'DEBUG', ['+3V3_FMU', 'DEBUG_TX', 'DEBUG_RX', 'FMU_SWDIO', 'FMU_SWCLK', 'GND'])
 TP(s, 'FMU_NRST')
-# kart üstü buzzer
+# on-board buzzer
 s.add(ref('Q'), 'Transistor_FET:AO3400A', 'AO3400A', {'G': 'BUZZER', 'S': 'GND', 'D': 'BUZZER_K'})
 s.add(ref('BZ'), 'Device:Buzzer', 'CMT-8530S-SMT', {'+': 'VDD_5V_IN', '-': 'BUZZER_K'},
       footprint='Buzzer_Beeper:MagneticBuzzer_CUI_CMT-8504-100-SMT')
@@ -588,21 +588,21 @@ R(s, '100k', 'BUZZER', 'GND')
 # ----------------------------------------------------------------------------
 d.build(OUT)
 
-# kütüphane, proje dosyaları
+# library, project files
 open(os.path.join(OUT, 'tulpar.kicad_sym'), 'w', encoding='utf-8').write(CUSTOM_LIB)
 open(os.path.join(OUT, 'sym-lib-table'), 'w').write(
     '(sym_lib_table\n  (lib (name "tulpar")(type "KiCad")(uri "${KIPRJMOD}/tulpar.kicad_sym")(options "")'
-    '(descr "TULPAR özel semboller"))\n)\n')
+    '(descr "TULPAR custom symbols"))\n)\n')
 open(os.path.join(OUT, 'fp-lib-table'), 'w').write(
     '(fp_lib_table\n  (lib (name "tulpar")(type "KiCad")(uri "${KIPRJMOD}/tulpar.pretty")(options "")'
-    '(descr "TULPAR özel footprintler"))\n)\n')
+    '(descr "TULPAR custom footprints"))\n)\n')
 if not os.path.exists(os.path.join(OUT, 'tulpar.kicad_pro')):
     json.dump({'meta': {'filename': 'tulpar.kicad_pro', 'version': 1}}, open(os.path.join(OUT, 'tulpar.kicad_pro'), 'w'),
               indent=2)
 
 with open(os.path.join(OUT, 'pin_report.csv'), 'w', newline='', encoding='utf-8') as f:
     w = csv.writer(f)
-    w.writerow(['sayfa', 'ref', 'pin', 'pin_adi', 'ag'])
+    w.writerow(['sheet', 'ref', 'pin', 'pin_name', 'net'])
     for row in d.pin_report:
         w.writerow([*row[:4], row[4] if row[4] is not None else 'NC'])
 
@@ -613,10 +613,10 @@ json.dump({'power_flags': sorted(set(d.power_flags)),
           open(os.path.join(OUT, 'design.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
 n_parts = sum(len([p for p in s.parts if not p.ref.startswith('#')]) for s in d.sheets)
-print(f'{len(d.sheets)} sayfa, {n_parts} bileşen, {len(d.pin_report)} pin, '
-      f'{len(d.global_nets)} sayfalar arası ağ -> {os.path.relpath(OUT, ROOT)}')
+print(f'{len(d.sheets)} sheets, {n_parts} parts, {len(d.pin_report)} pins, '
+      f'{len(d.global_nets)} inter-sheet nets -> {os.path.relpath(OUT, ROOT)}')
 
-# şematikten tam BOM (aynı değer + footprint gruplanır)
+# full BOM from the schematic (same value + footprint grouped)
 groups = defaultdict(list)
 for sh in d.sheets:
     for p in sh.parts:
@@ -634,10 +634,10 @@ def _refkey(r):
     return (m.group(1), int(m.group(2)))
 
 
-with open(os.path.join(OUT, 'bom_sematik.csv'), 'w', newline='', encoding='utf-8') as f:
+with open(os.path.join(OUT, 'bom_schematic.csv'), 'w', newline='', encoding='utf-8') as f:
     w = csv.writer(f)
-    w.writerow(['Adet', 'Deger', 'Footprint', 'Sembol', 'Referanslar'])
+    w.writerow(['Qty', 'Value', 'Footprint', 'Symbol', 'References'])
     for (val, fp, lib), refs in sorted(groups.items(), key=lambda kv: _refkey(sorted(kv[1], key=_refkey)[0])):
         refs = sorted(refs, key=_refkey)
         w.writerow([len(refs), val, fp, lib, ' '.join(refs)])
-print(f'BOM: {len(groups)} kalem -> hardware/kicad/bom_sematik.csv')
+print(f'BOM: {len(groups)} lines -> hardware/kicad/bom_schematic.csv')

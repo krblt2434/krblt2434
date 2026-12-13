@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Freerouting oturumunu (.ses) karta işler, dış katman GND dökümlerini ekler,
-zonları doldurur ve DRC raporu yazar.
+"""Applies the Freerouting session (.ses) to the board, adds the outer-layer GND
+pours, fills the zones and writes the DRC report.
 
-KiCad 7'nin pcbnew.ImportSpecctraSES() fonksiyonu yalnızca açık bir PCB editörü
-çerçevesiyle çalıştığından SES burada doğrudan ayrıştırılır.
+KiCad 7's pcbnew.ImportSpecctraSES() only works with an open PCB editor frame,
+so the SES file is parsed directly here.
 
     python3 finish_pcb.py tulpar.ses
-    python3 finish_pcb.py -          # SES okumadan, karttaki yollarla son adımlar
+    python3 finish_pcb.py -          # final steps on the existing tracks, without reading a SES
 """
 import os
 import re
@@ -14,9 +14,9 @@ import sys
 
 import pcbnew
 
-# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
-# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
-# Çıkarılan öğelere referans tutarak bu önlenir.
+# KiCad 7 Python: if the wrapper of an item removed from the board is garbage collected,
+# the SWIG type table gets corrupted (later Tracks()/Zones() calls return SwigPyObject).
+# Keeping references to removed items prevents this.
 _REMOVED = []
 
 
@@ -54,14 +54,14 @@ def import_ses(board, path):
     routes = find(ses, 'routes')[0]
     res = find(routes, 'resolution')[0]          # (resolution um 10)
     assert res[1] == 'um', res
-    scale = 1000 / float(res[2])                 # SES birimi -> nm
+    scale = 1000 / float(res[2])                 # SES unit -> nm
 
-    def pt(x, y):                                # DSN y ekseni ters
+    def pt(x, y):                                # DSN y axis is inverted
         return pcbnew.VECTOR2I(int(round(float(x) * scale)), int(round(-float(y) * scale)))
 
     layer_id = {board.GetLayerName(l): l for l in board.GetEnabledLayers().CuStack()}
     stats = {'tracks': 0, 'vias': 0}
-    # Kilitli (ör. BGA çıkışı) öğeler kartta kalır; SES'teki kopyaları atlanır.
+    # Locked items (e.g. BGA escapes) stay on the board; their copies in the SES are skipped.
     fixed_vias = {(t.GetPosition().x, t.GetPosition().y) for t in board.Tracks()
                   if t.GetClass() == 'PCB_VIA'}
     fixed_segs = set()
@@ -72,7 +72,7 @@ def import_ses(board, path):
     for net in find(find(routes, 'network_out')[0], 'net'):
         ni = board.FindNet(net[1])
         if ni is None:
-            sys.exit(f'SES ağı kartta yok: {net[1]}')
+            sys.exit(f'SES net not on the board: {net[1]}')
         for w in find(net, 'wire'):
             p = find(w, 'path')[0]
             layer, width = layer_id[p[1]], int(round(float(p[2]) * scale))
@@ -113,7 +113,7 @@ def outer_gnd(board):
         z.SetThermalReliefGap(pcbnew.FromMM(0.2))
         z.SetThermalReliefSpokeWidth(pcbnew.FromMM(0.25))
         z.SetAssignedPriority(0)
-        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)   # kopuk bakır adacığı bırakma
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)   # leave no isolated copper islands
         ol = z.Outline(); ol.NewOutline()
         m = pcbnew.FromMM(0.3)
         for x, y in ((bb.GetLeft() + m, bb.GetTop() + m), (bb.GetRight() - m, bb.GetTop() + m),
@@ -123,12 +123,12 @@ def outer_gnd(board):
 
 
 def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
-    """Dış GND dökümlerini iç GND düzlemlerine dikiş vialarıyla bağlar.
+    """Stitches the outer GND pours to the inner GND planes with vias.
 
-    1. geçiş: hem F.Cu hem B.Cu dolgusu içinde kalan, iç sinyal yollarına, vialara,
-       deliklere ve yasak alanlara uzak noktalara düzenli ızgarada via.
-    2. geçiş: hâlâ hiç via içermeyen küçük döküm parçaları için ince ızgarada arama;
-       burada karşı dış katmandaki yol/pedlerden uzaklık ayrıca denetlenir."""
+    Pass 1: vias on a regular grid at points inside both the F.Cu and B.Cu fills,
+       away from inner signal tracks, vias, holes and keepouts.
+    Pass 2: fine-grid search for small pour fragments that still have no via;
+       clearance to tracks/pads on the opposite outer layer is checked as well."""
     gnd = board.FindNet('GND')
     fills, keepouts = {}, []
     fp_zones = [z for fp in board.GetFootprints() for z in fp.Zones()]
@@ -145,7 +145,7 @@ def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
     gap = pcbnew.FromMM(0.2)
     inner_sig = [l for l in board.GetEnabledLayers().CuStack()
                  if l not in (pcbnew.F_Cu, pcbnew.B_Cu) and board.GetLayerType(l) != pcbnew.LT_POWER]
-    inner, outer = [], {pcbnew.F_Cu: [], pcbnew.B_Cu: []}   # (x1,y1,x2,y2,yarıçap)
+    inner, outer = [], {pcbnew.F_Cu: [], pcbnew.B_Cu: []}   # (x1,y1,x2,y2,radius)
     circles, gnd_vias = [], []
     for t in board.Tracks():
         if t.GetClass() == 'PCB_VIA':
@@ -237,8 +237,8 @@ def stitch_gnd(board, pitch_mm=2.0, via_d=0.6, via_drill=0.3):
     return n
 
 def prune_leaf_vias(board):
-    """Yalnızca tek öğeye (çoğunlukla kendi kısa çıkış izine) bağlı GND dışı
-    viaları ve bunların boşta kalan izlerini siler (kilitliler dahil)."""
+    """Removes non-GND vias connected to a single item only (usually their own short
+    escape track) and the tracks left dangling by them (locked ones included)."""
     removed = 0
     for _ in range(10):
         board.BuildConnectivity()
@@ -259,8 +259,8 @@ MM_TINY = pcbnew.FromMM(0.002)
 
 
 def prune_single_layer_vias(board):
-    """Bağlandığı her şey tek bakır katmanda olan (gereksiz) viaları siler;
-    bağlantı kopuyorsa viayı geri koyar."""
+    """Removes (redundant) vias whose connections are all on one copper layer;
+    puts the via back if connectivity would break."""
     removed = 0
     board.BuildConnectivity()
     base = board.GetConnectivity().GetUnconnectedCount(False)
@@ -281,15 +281,15 @@ def prune_single_layer_vias(board):
         else:
             removed += 1
     for t in [t for t in board.Tracks() if t.GetClass() != 'PCB_VIA' and t.GetLength() < MM_TINY]:
-        _remove(board, t)                          # sıfır uzunluklu artık parçalar
+        _remove(board, t)                          # zero-length leftovers
     import maze_route
-    removed += maze_route.cleanup_dangling(board)  # ucu boşta kalan izler
+    removed += maze_route.cleanup_dangling(board)  # dangling track ends
     return removed
 
 
 def solid_gnd_pads(board):
-    """Termal ped viaları (U23 ped 25) ve BGA GND topları: dolguya tam bağlantı
-    (az kollu termal rölyef DRC hatası 'starved_thermal' vermesin)."""
+    """Thermal pad vias (U23 pad 25) and BGA GND balls: solid connection to the fill
+    (so thermal reliefs with too few spokes do not raise 'starved_thermal')."""
     n = 0
     for p in board.GetPads():
         if p.GetNetname() != 'GND':
@@ -301,9 +301,9 @@ def solid_gnd_pads(board):
     return n
 
 
-# Yerleşim düzeltmeleri (ECO): otomatik yerleşimden sonra elle taşınacak parçalar,
-# {referans: (x, y) mm}. Taşınan parçanın ağları silinir ve maze router yeniden çizer.
-# (USB D+/D- seri dirençlerinin yan yana yerleşimi artık build_pcb.py içinde yapılır.)
+# Placement fixes (ECO): parts to move by hand after automatic placement,
+# {reference: (x, y) mm}. The moved part's nets are removed and the maze router redraws them.
+# (Side-by-side placement of the USB D+/D- series resistors is now done in build_pcb.py.)
 ECO_MOVES = {}
 
 
@@ -316,11 +316,11 @@ def eco_moves(board):
         for t in [t for t in board.Tracks() if t.GetNetname() in nets]:
             _remove(board, t)
         fp.SetPosition(pcbnew.VECTOR2I(pcbnew.FromMM(pos[0]), pcbnew.FromMM(pos[1])))
-        print(f'ECO: {fp.GetReference()} -> {pos}, yeniden çizilecek: {", ".join(sorted(nets))}')
+        print(f'ECO: {fp.GetReference()} -> {pos}, to be rerouted: {", ".join(sorted(nets))}')
 
 
 def drc_blocks(board):
-    """DRC raporunu bloklara ayırır (ilk satır: ihlal türü)."""
+    """Splits the DRC report into blocks (first line: violation type)."""
     import tempfile
     rep = os.path.join(tempfile.mkdtemp(), 'drc.txt')
     pcbnew.WriteDRCReport(board, rep, pcbnew.EDA_UNITS_MILLIMETRES, True)
@@ -332,11 +332,11 @@ TRACK_RE = re.compile(r'@\(([-\d.]+) mm, ([-\d.]+) mm\): Track \[(.+?)\] on (\S+
 
 
 def repair(board, rounds=5):
-    """Son DRC onarımı: iz–iz aralık ihlalinde izlerden birini söküp labirent
-    yönlendiriciyle yeniden çizer; dökümden sonra kopan bağlantıları tamamlar.
-    Her turda ihlalin diğer tarafı denenir. Zincirleme sökmeyi önlemek için ilk
-    turlarda başka ağ sökülmez; aralık onarımı yapılan turda ızgara yuvarlamasına karşı güvenlik
-    payı biraz artırılır."""
+    """Final DRC repair: on a clearance violation, rips up one of the items and
+    redraws it with the maze router; completes connections broken after pouring.
+    Each round tries the other side of the violation. To avoid cascading rip-ups,
+    no other net is ripped up in the first rounds; in rounds that repair clearance
+    the safety margin against grid rounding is raised slightly."""
     import maze_route
     safe0 = maze_route.SAFE
     log = []
@@ -344,12 +344,12 @@ def repair(board, rounds=5):
         board.BuildConnectivity()
         clr = [b for b in drc_blocks(board) if b.startswith('[clearance]') and 'Severity: error' in b]
         unconn = board.GetConnectivity().GetUnconnectedCount(False)
-        print(f'onarım turu {rnd + 1}: {len(clr)} aralık ihlali, {unconn} bağlanmamış', flush=True)
+        print(f'repair round {rnd + 1}: {len(clr)} clearance violations, {unconn} unconnected', flush=True)
         if not clr and not unconn:
             break
-        maze_route.SAFE = safe0 + (0.01 if clr else 0.0)   # yalnız aralık onarımında
+        maze_route.SAFE = safe0 + (0.01 if clr else 0.0)   # only when repairing clearance
         for blk in clr:
-            # pede/ize fazla yakın via (ör. ayak izi değişince): via sökülür, ağ yeniden çizilir
+            # via too close to a pad/track (e.g. after a footprint change): remove the via, reroute the net
             vias = VIA_RE.findall(blk)
             if vias:
                 x, y, net = vias[0]
@@ -358,7 +358,7 @@ def repair(board, rounds=5):
                     if (v.GetClass() == 'PCB_VIA' and v.GetNetname() == net
                             and (v.GetPosition() - pt).EuclideanNorm() < 2000):
                         _remove(board, v)
-                        log.append(f'tur {rnd + 1}: aralık ihlali, {net} viası söküldü')
+                        log.append(f'round {rnd + 1}: clearance violation, {net} via removed')
                         break
                 continue
             items = TRACK_RE.findall(blk)
@@ -372,17 +372,17 @@ def repair(board, rounds=5):
                         and abs(pcbnew.ToMM(t.GetLength()) - float(length)) < 2e-3
                         and min((t.GetStart() - pt).EuclideanNorm(), (t.GetEnd() - pt).EuclideanNorm()) < 2000):
                     _remove(board, t)
-                    log.append(f'tur {rnd + 1}: aralık ihlali, {net} ({layer}) izi söküldü')
+                    log.append(f'round {rnd + 1}: clearance violation, {net} ({layer}) track removed')
                     break
         maze_route.cleanup_dangling(board)
         board.BuildConnectivity()
-        # ilk iki tur başka ağ sökmez; çözülmezse sınırlı sökmeye izin verilir
+        # the first two rounds rip up no other net; after that a limited rip-up is allowed
         maze_route.route(board, log=log, max_rips=0 if rnd < 2 else 3)
         prune_leaf_vias(board)
         board.BuildConnectivity()
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     maze_route.SAFE = safe0
-    # tek katmana bağlı kalmış vialar (DRC via_dangling): bağlantıyı etkilemez, silinir
+    # vias left connected on one layer only (DRC via_dangling): removed, connectivity unaffected
     vre = re.compile(r'@\(([-\d.]+) mm, ([-\d.]+) mm\): Via \[(.+?)\]')
     for blk in drc_blocks(board):
         if not blk.startswith('[via_dangling]'):
@@ -393,7 +393,7 @@ def repair(board, rounds=5):
                 if (v.GetClass() == 'PCB_VIA' and v.GetNetname() == net
                         and (v.GetPosition() - pt).EuclideanNorm() < 2000):
                     _remove(board, v)
-                    log.append(f'boşta via silindi: {net}')
+                    log.append(f'dangling via removed: {net}')
                     break
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
@@ -403,12 +403,12 @@ def repair(board, rounds=5):
 
 def main(ses):
     board = pcbnew.LoadBoard(PCB)
-    # yeniden çalıştırılabilir olsun. Listeler silmeden önce alınmalı: KiCad 7'de
-    # Remove() sonrası Zones()/Tracks() vektör sarmalayıcıları bozuluyor.
+    # keep it re-runnable. Lists must be taken before removing: in KiCad 7 the
+    # Zones()/Tracks() vector wrappers break after Remove().
     old_zones = [z for z in board.Zones()
                  if z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu) and not z.GetIsRuleArea()]
-    old_tracks = [t for t in board.Tracks() if not t.IsLocked()]   # kilitliler kalır
-    if ses == '-':                               # mevcut yollar korunur, yalnızca son adımlar
+    old_tracks = [t for t in board.Tracks() if not t.IsLocked()]   # locked ones stay
+    if ses == '-':                               # existing tracks kept, final steps only
         old_tracks = []
     for item in old_zones + old_tracks:
         _remove(board, item)
@@ -418,16 +418,16 @@ def main(ses):
     else:
         st = import_ses(board, ses)
     eco_moves(board)
-    print('boşta via/iz temizlendi:', prune_leaf_vias(board))
-    import maze_route                            # router'ın bıraktığı son bağlantılar
+    print('dangling vias/tracks removed:', prune_leaf_vias(board))
+    import maze_route                            # connections left by the router
     for line in maze_route.route(board):
-        print('tamamlama:', line)
-    print('boşta via/iz temizlendi:', prune_leaf_vias(board))
-    import tune_lengths                          # uzunluk eşleme (serpantin)
+        print('completion:', line)
+    print('dangling vias/tracks removed:', prune_leaf_vias(board))
+    import tune_lengths                          # length matching (serpentine)
     for line in tune_lengths.tune(board):
-        print('uzunluk:', line)
-    print('tek katmanlı via silindi:', prune_single_layer_vias(board))
-    print('tam bağlantılı GND pedi:', solid_gnd_pads(board))
+        print('length:', line)
+    print('single-layer vias removed:', prune_single_layer_vias(board))
+    print('solid-connected GND pads:', solid_gnd_pads(board))
     outer_gnd(board)
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
@@ -435,17 +435,17 @@ def main(ses):
     board.BuildConnectivity()
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     board.BuildConnectivity()
-    print(f"{n_stitch} GND dikiş viası eklendi")
+    print(f"{n_stitch} GND stitching vias added")
     for line in repair(board):
-        print('onarım:', line)
-    # Dizgi dosyası orijini: kartın sol alt köşesi (X sağa, Y yukarı, 0..116 x 0..86 mm)
-    # (build_pcb.py: OX=OY=50, BH=86 — içe aktarılmaz, modül düzeyinde çalışır)
+        print('repair:', line)
+    # Placement file origin: lower-left board corner (X right, Y up, 0..116 x 0..86 mm)
+    # (build_pcb.py: OX=OY=50, BH=86 - not imported, it runs at module level)
     board.GetDesignSettings().SetAuxOrigin(pcbnew.VECTOR2I(pcbnew.FromMM(50.0), pcbnew.FromMM(50.0 + 86.0)))
     board.Save(PCB)
     unrouted = board.GetConnectivity().GetUnconnectedCount(False)
     pcbnew.WriteDRCReport(board, REPORT, pcbnew.EDA_UNITS_MILLIMETRES, True)
-    print(f"{st['tracks']} yol parçası, {st['vias']} via; bağlanmamış: {unrouted}")
-    print('DRC raporu:', os.path.relpath(REPORT))
+    print(f"{st['tracks']} track segments, {st['vias']} vias; unconnected: {unrouted}")
+    print('DRC report:', os.path.relpath(REPORT))
 
 
 if __name__ == '__main__':

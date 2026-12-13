@@ -1,7 +1,7 @@
-# TULPAR H7 varsayilan parametreleri (firmware ROMFS'ine gomulur)
-# Parametre adlari ArduPilot master 5e0714da kaynaginda dogrulandi.
+# TULPAR H7 default parameters (embedded in the firmware ROMFS)
+# Parameter names verified against ArduPilot master 5e0714da.
 
-# --- Ethernet: statik 192.168.144.14/24, MAVLink UDP sunucusu :14550 ---
+# --- Ethernet: static 192.168.144.14/24, MAVLink UDP server :14550 ---
 NET_ENABLE 1
 NET_DHCP 0
 NET_IPADDR0 192
@@ -9,7 +9,7 @@ NET_IPADDR1 168
 NET_IPADDR2 144
 NET_IPADDR3 14
 NET_NETMASK 24
-# 2 = UDP server (1 = UDP client olurdu)
+# 2 = UDP server (1 would be UDP client)
 NET_P1_TYPE 2
 NET_P1_PROTOCOL 2
 NET_P1_PORT 14550
@@ -18,20 +18,20 @@ NET_P1_PORT 14550
 CAN_P1_DRIVER 1
 CAN_P2_DRIVER 1
 
-# --- Seri portlar (SERIAL_ORDER: OTG1 UART7 UART5 USART1 UART8 ...) ---
+# --- Serial ports (SERIAL_ORDER: OTG1 UART7 UART5 USART1 UART8 ...) ---
 # SERIAL1 = TELEM1, MAVLink2 921600
 SERIAL1_PROTOCOL 2
 SERIAL1_BAUD 921
-# SERIAL2 = TELEM2, MAVLink2 57600 (telemetri radyosu)
+# SERIAL2 = TELEM2, MAVLink2 57600 (telemetry radio)
 SERIAL2_PROTOCOL 2
 SERIAL2_BAUD 57
 # SERIAL3 = GPS1, SERIAL4 = GPS2
 SERIAL3_PROTOCOL 5
 SERIAL4_PROTOCOL 5
 
-# --- Uc IMU'nun hepsi EKF3'te ---
+# --- All three IMUs used by EKF3 ---
 EK3_IMU_MASK 7
 INS_ENABLE_MASK 7
 
-# --- IMU isitici hedef sicakligi (C) ---
+# --- IMU heater target temperature (C) ---
 BRD_HEAT_TARG 45

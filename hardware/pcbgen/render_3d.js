@@ -1,5 +1,5 @@
-// hardware/3d/index.html görüntüleyicisinden PNG render'lar alır.
-// Kullanım: node render_3d.js <3d klasörü> <çıktı klasörü>
+// Takes PNG renders from the hardware/3d/index.html viewer.
+// Usage: node render_3d.js <3d folder> <output folder>
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -34,7 +34,7 @@ server.listen(0, async () => {
     await page.evaluate((v) => window.setView(v), v);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(out, `tulpar_3d_${v}.png`) });
-    console.log('yazıldı', v);
+    console.log('written', v);
   }
   await browser.close();
   server.close();

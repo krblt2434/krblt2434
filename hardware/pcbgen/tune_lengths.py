@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Yol çiziminden sonra uzunluk eşleme: kısa kalan hatta serpantin (menderes) ekler.
+"""Length matching after routing: adds serpentines (meanders) to the shorter line.
 
-si_report.py'deki çift ve gruplar için hedef farkı hesaplar. Kısa hattın en
-uzun düz parçalarından birini, aynı katmanda menderesli bir yolla değiştirir.
-Her yeni parça, o katmandaki başka ağların izlerine, pedlerine ve vialarına
-(ağ sınıfı aralığı + iz yarı genişliği) ve kart kenarına göre denetlenir.
-Sığmazsa dokunmaz ve raporlar.
+Computes the target difference for the pairs and groups in si_report.py. Replaces one
+of the longest straight segments of the short line with a meandered path on the same
+layer. Every new segment is checked against other nets' tracks, pads and vias on that
+layer (net class clearance + half track width) and the board edge.
+If it does not fit, the line is left untouched and reported.
 
-    python3 tune_lengths.py              # kartı yerinde düzenler
+    python3 tune_lengths.py              # edits the board in place
 """
 import math
 import os
@@ -15,9 +15,9 @@ import sys
 
 import pcbnew
 
-# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
-# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
-# Çıkarılan öğelere referans tutarak bu önlenir.
+# KiCad 7 Python: if the wrapper of an item removed from the board is garbage collected,
+# the SWIG type table is corrupted (later Tracks()/Zones() calls return SwigPyObject).
+# Keeping references to removed items prevents this.
 _REMOVED = []
 
 
@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import si_report  # noqa: E402
 
 MM = pcbnew.FromMM
-TOL = 0.4            # hedefin altında bırakılan pay (mm)
+TOL = 0.4            # margin left below the target (mm)
 
 
 def seg_point_d(px, py, ax, ay, bx, by):
@@ -51,7 +51,7 @@ def seg_seg_d(a, b, c, d):
 
 
 def rect_seg_d(bb, a, b):
-    """Eksen hizalı dikdörtgen ile parça arası en kısa mesafe."""
+    """Shortest distance between an axis-aligned rectangle and a segment."""
     l, t, r, bo = bb
     if (l <= a[0] <= r and t <= a[1] <= bo) or (l <= b[0] <= r and t <= b[1] <= bo):
         return 0.0
@@ -109,11 +109,11 @@ class Obstacles:
 
 
 def meander_path(a, b, add, width, gap):
-    """a->b düz parçasını, toplam `add` kadar uzatan menderes noktaları (iki yön için)."""
+    """Meander points that lengthen the straight segment a->b by `add` in total (for both directions)."""
     L = math.hypot(b[0] - a[0], b[1] - a[1])
     ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
     nx, ny = -uy, ux
-    spacing = width + gap * 1.6                  # bacaklar arası (eksen) mesafe
+    spacing = width + gap * 1.6                  # leg-to-leg (centreline) spacing
     margin = MM(0.4)
     usable = L - 2 * margin
     max_bumps = int(usable // (2 * spacing))
@@ -142,7 +142,7 @@ def meander_path(a, b, add, width, gap):
 def tune_net(board, obs, net, add_mm, log, quiet=False):
     tracks = [x for x in obs.tracks if x[0].GetNetname() == net]
     tracks.sort(key=lambda x: -math.hypot(x[3][0] - x[2][0], x[3][1] - x[2][1]))
-    gap = MM(0.15)          # tüm sınıfların en büyük aralığı: güvenli taraf
+    gap = MM(0.15)          # largest clearance of all classes: safe side
     add = MM(add_mm)
     for tr, layer, a, b, hw in tracks[:40]:
         if tr.IsLocked():
@@ -165,7 +165,7 @@ def tune_net(board, obs, net, add_mm, log, quiet=False):
                 log.append(f'{net}: +{add_mm:.1f} mm ({board.GetLayerName(layer)})')
                 return True
     if not quiet:
-        log.append(f'{net}: +{add_mm:.1f} mm için yer bulunamadı')
+        log.append(f'{net}: no room for +{add_mm:.1f} mm')
     return False
 
 
@@ -191,15 +191,15 @@ def tune(board, rounds=4):
         if not work:
             break
         for net, add in work:
-            net = net.split('+')[0]                 # seri bölünmüş hatta ilk parçayı uzat
+            net = net.split('+')[0]                 # on a line split by a series part, extend the first piece
             remaining = add
-            # Büyük farklar birkaç menderese bölünür
+            # Large differences are split over several meanders
             chunk = min(remaining, 12.0)
             while remaining > TOL:
                 chunk = min(chunk, remaining)
                 if tune_net(board, obs, net, chunk, log, quiet=chunk > 1.0):
                     remaining -= chunk
-                elif chunk > 1.0:                   # sığmadıysa daha küçük menderesler
+                elif chunk > 1.0:                   # smaller meanders if it did not fit
                     chunk = max(1.0, chunk / 2)
                 else:
                     break

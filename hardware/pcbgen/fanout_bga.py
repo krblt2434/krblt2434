@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""FMU BGA'sı (U1, UFBGA176, 0,65 mm adım) için dogbone çıkışları ekler ve
-Freerouting'e verilecek Specctra DSN dosyasını yazar.
+"""Adds dogbone fanouts for the FMU BGA (U1, UFBGA176, 0.65 mm pitch) and
+writes the Specctra DSN file for Freerouting.
 
-Otomatik yol bulucu yoğun BGA'dan çıkışta zorlanır. Bu betik, en dış halka
-dışındaki her pede ve tüm GND/3V3 pedlerine, dört ped arasındaki boşluğa
-0,3/0,15 mm bir via ile kısa bir çapraz iz koyar. Via yönü pedin bulunduğu
-çeyreğe göre dışarı doğrudur. Çıkışlar kilitlenir; DSN'de "protect" olarak
-gider ve router bunları sökmez.
+The autorouter struggles to escape a dense BGA. For every pad except the outer
+ring, and for all GND/3V3 pads, this script places a short diagonal track to a
+0.3/0.15 mm via in the gap between four pads. The via points outward according
+to the pad's quadrant. Fanouts are locked; they go into the DSN as "protect"
+and the router does not rip them up.
 
-    python3 fanout_bga.py <çıktı.dsn>
+    python3 fanout_bga.py <output.dsn>
 """
 import json
 import os
@@ -16,9 +16,9 @@ import sys
 
 import pcbnew
 
-# KiCad 7 Python: kartan çıkarılan öğenin sarmalayıcısı çöp toplanırsa SWIG tip
-# tablosu bozuluyor (sonraki Tracks()/Zones() çağrıları SwigPyObject döndürüyor).
-# Çıkarılan öğelere referans tutarak bu önlenir.
+# KiCad 7 Python: if the wrapper of an item removed from the board is garbage collected,
+# the SWIG type table is corrupted (later Tracks()/Zones() calls return SwigPyObject).
+# Keeping references to removed items prevents this.
 _REMOVED = []
 
 
@@ -31,33 +31,33 @@ PCB = os.path.join(HERE, '..', 'kicad', 'tulpar.kicad_pcb')
 PRO = os.path.splitext(PCB)[0] + '.kicad_pro'
 MM = pcbnew.FromMM
 PITCH = 0.65
-VIA_D, VIA_DRILL = 0.3, 0.15     # 0,65 mm adımda via çiftleri arasından 0,1 mm iz geçebilsin
-RING_MIN = int(os.environ.get('TULPAR_FANOUT_RING', '1'))   # bu halkadan içerisi via ile çıkar
+VIA_D, VIA_DRILL = 0.3, 0.15     # lets a 0.1 mm track pass between via pairs at 0.65 mm pitch
+RING_MIN = int(os.environ.get('TULPAR_FANOUT_RING', '1'))   # rings from this one inward escape through vias
 POWER = ('GND', '+3V3_FMU', '+3V3_FMU_A')
 
 
 def relax_rail_clearance():
-    """Ray sınıfı 0,12 mm aralıkla 0,65 mm BGA arasına via sığmaz (0,11 mm kalır)."""
+    """A Rail-class via with 0.12 mm clearance does not fit between 0.65 mm BGA pads (0.11 mm left)."""
     pro = json.load(open(PRO))
     for c in pro['net_settings']['classes']:
-        if c['name'] == 'Ray':
+        if c['name'] == 'Rail':
             c['clearance'] = 0.1
     with open(PRO, 'w') as f:
         json.dump(pro, f, indent=2)
 
 
 def fanout_gnd(board, net='GND', via_d=0.45, via_drill=0.2, gap=0.15):
-    """Her GND SMD pedinin yanına kısa izle bir GND viası koyar (U1 hariç).
+    """Places a GND via with a short track next to every GND SMD pad (except U1).
 
-    Router'ın iç GND düzlemine bağlantı için uğraşmasını önler. Aday konumlar ped
-    kenarından 8 yönde, iki halkada aranır; başka ağların pedlerine, vialara,
-    kenara ve yasak alanlara yeterli aralık bırakan ilk konum seçilir."""
+    Saves the router from having to reach the inner GND plane. Candidate positions are
+    searched in 8 directions from the pad edge, on two rings; the first one with enough
+    clearance to other nets' pads, vias, the board edge and keepouts is chosen."""
     gnd = board.FindNet(net)
     r = MM(via_d / 2)
     g = MM(gap)
     edge = board.GetBoardEdgesBoundingBox()
     margin = MM(0.6)
-    others = []                                   # (bbox, ağ)
+    others = []                                   # (bbox, net)
     for p in board.GetPads():
         others.append((p.GetBoundingBox(), p.GetNetname(), p))
     vias = [(t.GetPosition().x, t.GetPosition().y, t.GetWidth() // 2)
@@ -162,7 +162,7 @@ def main(dsn):
         ix, iy = xs.index(p.GetPosition().x), ys.index(p.GetPosition().y)
         ring = min(ix, iy, n - 1 - ix, n - 1 - iy)
         if ring < RING_MIN and net not in POWER:
-            continue                      # dış halkalar üst katmandan çıkar
+            continue                      # outer rings escape on the top layer
         dx = -half if ix < mid else half
         dy = -half if iy < mid else half
         pos = p.GetPosition()
@@ -178,11 +178,11 @@ def main(dsn):
         board.Add(v)
         count += 1
     placed, failed = fanout_gnd(board)
-    print(f'{placed} GND ped viası eklendi ({failed} pedde yer bulunamadı)')
+    print(f'{placed} GND pad vias added (no room at {failed} pads)')
     board.BuildConnectivity()
     board.Save(PCB)
     ok = pcbnew.ExportSpecctraDSN(board, dsn)
-    print(f'{count} BGA çıkışı eklendi; DSN: {dsn} ({ok})')
+    print(f'{count} BGA fanouts added; DSN: {dsn} ({ok})')
 
 
 if __name__ == '__main__':

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""TULPAR H7 otomatik test paketi.
+"""TULPAR H7 automated test suite.
 
-    python3 -m unittest -v tests/test_tulpar.py      (veya tools/run_tests.sh)
+    python3 -m unittest -v tests/test_tulpar.py      (or tools/run_tests.sh)
 
-Gerekenler: KiCad 7 (kicad-cli + pcbnew Python modülü). ArduPilot gerekmez.
-Testler fiziksel kart testinin yerini tutmaz; tasarım dosyalarının kendi
-içinde tutarlı, kurallara uygun ve üretime gönderilebilir olduğunu denetler.
-Kart geldikten sonraki testler: docs/07-test-ve-dogrulama.md.
+Requirements: KiCad 7 (kicad-cli + pcbnew Python module). ArduPilot is not needed.
+These tests do not replace testing the physical board; they check that the design
+files are self-consistent, follow the rules and are ready to send to manufacturing.
+Tests once the board arrives: docs/07-test-and-validation.md.
 """
 import base64
 import hashlib
@@ -51,32 +51,32 @@ def dist(a, b):
     return math.hypot(pcbnew.ToMM(a.x - b.x), pcbnew.ToMM(a.y - b.y))
 
 
-class Sematik(unittest.TestCase):
-    def test_elektriksel_denetim(self):
+class Schematic(unittest.TestCase):
+    def test_electrical_check(self):
         r = subprocess.run([sys.executable, os.path.join(HW, 'schgen', 'check.py')],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn('TAMAM', r.stdout)
+        self.assertIn('OK', r.stdout)
 
 
-class PcbSematikUyumu(unittest.TestCase):
+class PcbMatchesSchematic(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import build_pcb
         cls.comps, cls.pin_net = build_pcb.netlist()
 
-    def test_tum_parcalar_kartta(self):
+    def test_all_parts_on_board(self):
         refs_sch = {c['ref'] for c in self.comps if c['fp']}
         refs_pcb = {f.GetReference() for f in board().GetFootprints()}
-        self.assertEqual(sorted(refs_sch - refs_pcb), [], 'kartta olmayan parçalar')
+        self.assertEqual(sorted(refs_sch - refs_pcb), [], 'parts missing from the board')
 
-    def test_ayak_izleri_ayni(self):
+    def test_footprints_match(self):
         fp_pcb = {f.GetReference(): f.GetFPIDAsString() for f in board().GetFootprints()}
         bad = [(c['ref'], c['fp'], fp_pcb.get(c['ref'])) for c in self.comps
                if c['fp'] and fp_pcb.get(c['ref']) and fp_pcb[c['ref']] != c['fp']]
         self.assertEqual(bad, [])
 
-    def test_ped_aglari_sematikle_ayni(self):
+    def test_pad_nets_match_schematic(self):
         bad = []
         for f in board().GetFootprints():
             ref = f.GetReference()
@@ -85,58 +85,58 @@ class PcbSematikUyumu(unittest.TestCase):
                     continue
                 want = self.pin_net.get((ref, p.GetName()), '')
                 got = p.GetNetname()
-                if ref.startswith('H'):          # montaj delikleri bilerek GND
+                if ref.startswith('H'):          # mounting holes are GND on purpose
                     continue
                 if ref.startswith('J') and not p.GetName().isdigit() and want == '' and got == 'GND':
-                    continue                     # konnektör kalkan/montaj pedleri bilerek GND
+                    continue                     # connector shield/mounting pads are GND on purpose
                 if want != got and not (want == '' and got.startswith('unconnected')):
-                    bad.append(f'{ref}.{p.GetName()}: şematik={want!r} kart={got!r}')
+                    bad.append(f'{ref}.{p.GetName()}: schematic={want!r} board={got!r}')
         self.assertEqual(bad, [], '\n'.join(bad[:20]))
 
 
-class PcbKurallari(unittest.TestCase):
+class PcbRules(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         rep = os.path.join(tempfile.mkdtemp(), 'drc.txt')
         pcbnew.WriteDRCReport(board(), rep, pcbnew.EDA_UNITS_MILLIMETRES, True)
         cls.drc = open(rep, encoding='utf-8').read()
 
-    def test_drc_hata_yok(self):
+    def test_no_drc_errors(self):
         blocks = re.split(r'\n(?=\[)', self.drc)
         errors = [b.splitlines()[0] for b in blocks
                   if 'Severity: error' in b and not b.startswith('[unconnected_items]')]
         self.assertEqual(errors, [], '\n'.join(errors[:15]))
 
-    def test_baglanmamis_yok(self):
+    def test_no_unconnected(self):
         self.assertEqual(board().GetConnectivity().GetUnconnectedCount(False), 0)
         self.assertNotIn('[unconnected_items]', self.drc)
 
-    def test_kart_boyutu_ve_katman(self):
+    def test_board_size_and_layers(self):
         bb = board().GetBoardEdgesBoundingBox()
         self.assertAlmostEqual(pcbnew.ToMM(bb.GetWidth()), BOARD_W, delta=0.2)
         self.assertAlmostEqual(pcbnew.ToMM(bb.GetHeight()), BOARD_H, delta=0.2)
         self.assertEqual(board().GetCopperLayerCount(), 8)
 
-    def test_gnd_duzlemleri(self):
+    def test_gnd_planes(self):
         planes = [z for z in board().Zones() if z.GetNetname() == 'GND' and not z.GetIsRuleArea()]
-        self.assertGreaterEqual(len(planes), 4)     # 2 iç düzlem + 2 dış döküm
+        self.assertGreaterEqual(len(planes), 4)     # 2 inner planes + 2 outer pours
         for z in planes:
             self.assertTrue(z.IsFilled(), board().GetLayerName(z.GetLayer()))
 
 
-class Yerlesim(unittest.TestCase):
-    """Bölüm 6.3 yerleşim kuralları."""
+class Placement(unittest.TestCase):
+    """Section 6.3 placement rules."""
 
-    def test_kristal_fmuya_yakin(self):
+    def test_crystal_near_fmu(self):
         y1 = fp_by_value('16MHz ±10ppm')[0]
         u1 = board().FindFootprintByReference('U1')
         osc = [p for p in u1.Pads() if p.GetNetname() == 'FMU_OSC_IN'
                or p.GetNetname().endswith('OSC_IN')]
-        self.assertTrue(osc, 'OSC_IN pedi bulunamadı')
+        self.assertTrue(osc, 'OSC_IN pad not found')
         self.assertLess(dist(y1.GetPosition(), osc[0].GetPosition()), 5.0)
 
-    def test_pusula_manyetik_kaynaklardan_uzak(self):
-        # RM3100'ün algılayıcıları üç bobindir (Sen-XY-f x2, Sen-Z-f)
+    def test_compass_away_from_magnetic_sources(self):
+        # The RM3100 sensing elements are three coils (Sen-XY-f x2, Sen-Z-f)
         coils = fp_by_value('Sen-XY-f') + fp_by_value('Sen-Z-f')
         self.assertEqual(len(coils), 3)
         heater = [f for f in board().GetFootprints()
@@ -149,9 +149,9 @@ class Yerlesim(unittest.TestCase):
                 self.assertGreaterEqual(dist(c.GetPosition(), f.GetPosition()), 15.0,
                                         f'{c.GetReference()} - {f.GetReference()}')
 
-    def test_pusula_bobin_yonleri(self):
-        """RM3100 kılavuzu şekil 4-4 (NED): X bobini kartın x ekseninde, Y bobini y ekseninde;
-        her bobinin 1. pedi DRVP (Z'de DRVN, kutup işareti) düğümüne bağlı."""
+    def test_compass_coil_orientation(self):
+        """RM3100 user manual figure 4-4 (NED): X coil along the board x axis, Y coil along y;
+        pad 1 of each coil connects to the DRVP node (DRVN for Z, polarity mark)."""
         xy = sorted(fp_by_value('Sen-XY-f'), key=lambda f: f.GetReference())
         nets = {f.GetReference(): {p.GetNumber(): p.GetNetname() for p in f.Pads() if p.GetNumber()} for f in xy}
         by_axis = {}
@@ -164,24 +164,24 @@ class Yerlesim(unittest.TestCase):
         def pads12(f):
             d = {p.GetNumber(): p.GetPosition() for p in f.Pads() if p.GetNumber()}
             return d['1'], d['2']
-        a, b = pads12(by_axis['X'])          # X: 1. ped arkada (-x), 2. ped önde (+x)
+        a, b = pads12(by_axis['X'])          # X: pad 1 at the rear (-x), pad 2 at the front (+x)
         self.assertLess(a.x, b.x)
         self.assertEqual(a.y, b.y)
-        a, b = pads12(by_axis['Y'])          # Y: 1. ped solda (kart görünüşünde -y), 2. ped sağda
+        a, b = pads12(by_axis['Y'])          # Y: pad 1 on the left (-y in board view), pad 2 on the right
         self.assertLess(a.y, b.y)
         self.assertEqual(a.x, b.x)
         z = fp_by_value('Sen-Z-f')[0]
         zn = {p.GetNumber(): p.GetNetname() for p in z.Pads() if p.GetNumber()}
         self.assertEqual((zn['1'], zn['2']), ('MAG_ZN', 'MAG_ZP'))
 
-    def test_barometreler_ayri(self):
+    def test_barometers_apart(self):
         a = fp_by_value('ICP-20100')[0].GetPosition()
         b = fp_by_value('BMP581')[0].GetPosition()
         self.assertGreaterEqual(dist(a, b), 30.0)
 
 
-class SinyalButunlugu(unittest.TestCase):
-    def test_cift_ve_grup_uzunluklari(self):
+class SignalIntegrity(unittest.TestCase):
+    def test_pair_and_group_lengths(self):
         import si_report
         ok, text = si_report.report(PCB)
         self.assertTrue(ok, '\n' + text)
@@ -194,12 +194,12 @@ def gerber_extents(path):
     return max(xs) - min(xs), max(ys) - min(ys)
 
 
-class UretimDosyalari(unittest.TestCase):
+class ManufacturingFiles(unittest.TestCase):
     LAYERS = ['F_Cu.gtl', 'GND.g2', 'In2_Cu.g3', 'In3_Cu.g4', 'In4_Cu.g5', 'In5_Cu.g6',
               'GND2.g7', 'B_Cu.gbl', 'F_Mask.gts', 'B_Mask.gbs', 'F_Paste.gtp',
               'F_Silkscreen.gto', 'B_Silkscreen.gbo', 'Edge_Cuts.gm1']
 
-    def test_gerberler_tam_ve_gecerli(self):
+    def test_gerbers_complete_and_valid(self):
         for name in self.LAYERS:
             p = os.path.join(FAB, 'gerber', 'tulpar-' + name)
             self.assertTrue(os.path.exists(p), p)
@@ -207,13 +207,13 @@ class UretimDosyalari(unittest.TestCase):
             self.assertIn('%FSLAX46Y46*%', txt, name)
             self.assertTrue(txt.rstrip().endswith('M02*'), name)
 
-    def test_kenar_olculeri(self):
+    def test_edge_dimensions(self):
         w, h = gerber_extents(os.path.join(FAB, 'gerber', 'tulpar-Edge_Cuts.gm1'))
         self.assertAlmostEqual(w, BOARD_W, delta=0.2)
         self.assertAlmostEqual(h, BOARD_H, delta=0.2)
 
-    def test_gerberler_guncel(self):
-        """Gerber'ler mevcut karttan üretilmiş olmalı (tarih satırları hariç)."""
+    def test_gerbers_up_to_date(self):
+        """Gerbers must be generated from the current board (date lines excluded)."""
         tmp = tempfile.mkdtemp()
         for layer, name in (('F.Cu', 'F_Cu.gtl'), ('In3.Cu', 'In3_Cu.g4'), ('B.Cu', 'B_Cu.gbl')):
             subprocess.run(['kicad-cli', 'pcb', 'export', 'gerbers', '--layers', layer,
@@ -222,9 +222,9 @@ class UretimDosyalari(unittest.TestCase):
             clean = lambda t: [l for l in t.splitlines() if 'Date' not in l and 'date' not in l]
             new = clean(open(os.path.join(tmp, 'tulpar-' + name)).read())
             old = clean(open(os.path.join(FAB, 'gerber', 'tulpar-' + name)).read())
-            self.assertEqual(new, old, name + ' eski: export_fab.sh çalıştırın')
+            self.assertEqual(new, old, name + ' outdated: run export_fab.sh')
 
-    def test_delik_sayisi_kartla_ayni(self):
+    def test_drill_count_matches_board(self):
         txt = open(os.path.join(FAB, 'gerber', 'tulpar-PTH.drl')).read()
         body = txt.split('%', 1)[1]
         hits = len(re.findall(r'^X-?[\d.]+Y-?[\d.]+$', body, re.M))
@@ -233,35 +233,35 @@ class UretimDosyalari(unittest.TestCase):
         pth = sum(1 for p in board().GetPads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH)
         self.assertEqual(hits + slots, vias + pth)
 
-    def test_zip_icerigi(self):
+    def test_zip_contents(self):
         with zipfile.ZipFile(os.path.join(FAB, 'tulpar_gerber.zip')) as z:
             names = set(z.namelist())
         for n in self.LAYERS + ['PTH.drl', 'NPTH.drl']:
             self.assertIn('tulpar-' + n, names)
 
-    def test_dizgi_dosyasi_ve_bom(self):
+    def test_pos_file_and_bom(self):
         import csv
         pos = {r['Ref']: r for r in csv.DictReader(open(os.path.join(FAB, 'tulpar_pos.csv')))}
         smd = {f.GetReference() for f in board().GetFootprints()
                if f.GetAttributes() & pcbnew.FP_SMD and not f.GetAttributes() & pcbnew.FP_EXCLUDE_FROM_POS_FILES}
-        self.assertEqual(sorted(smd - set(pos)), [], 'dizgi dosyasında olmayan SMD parça')
+        self.assertEqual(sorted(smd - set(pos)), [], 'SMD parts missing from the pos file')
         bom_refs = set()
-        for r in csv.DictReader(open(os.path.join(KICAD, 'bom_sematik.csv'), encoding='utf-8')):
-            bom_refs |= set(r['Referanslar'].split())
-        self.assertEqual(sorted(set(pos) - bom_refs), [], 'BOM dışı parça')
+        for r in csv.DictReader(open(os.path.join(KICAD, 'bom_schematic.csv'), encoding='utf-8')):
+            bom_refs |= set(r['References'].split())
+        self.assertEqual(sorted(set(pos) - bom_refs), [], 'parts not in the BOM')
         for ref, r in pos.items():
             self.assertEqual(r['Val'], board().FindFootprintByReference(ref).GetValue(), ref)
 
 
-    def test_montaj_bom(self):
-        """Montaj BOM'u kartı eksiksiz kapsar; kondansatör gerilimleri ağa uygundur."""
+    def test_assembly_bom(self):
+        """The assembly BOM covers the whole board; capacitor voltages suit their nets."""
         import csv
-        rows = list(csv.DictReader(open(os.path.join(FAB, 'tulpar_bom_montaj.csv'), encoding='utf-8')))
-        refs = [r for row in rows for r in row['Referanslar'].split()]
-        self.assertEqual(len(refs), len(set(refs)), 'BOM\'da tekrar eden referans')
+        rows = list(csv.DictReader(open(os.path.join(FAB, 'tulpar_bom_assembly.csv'), encoding='utf-8')))
+        refs = [r for row in rows for r in row['References'].split()]
+        self.assertEqual(len(refs), len(set(refs)), 'duplicate reference in the BOM')
         fps = {f.GetReference() for f in board().GetFootprints()}
-        self.assertEqual(sorted(fps ^ set(refs)), [], 'BOM ile kart farklı')
-        volt = {r: row['Gerilim_min'] for row in rows for r in row['Referanslar'].split()}
+        self.assertEqual(sorted(fps ^ set(refs)), [], 'BOM and board differ')
+        volt = {r: row['Voltage_min'] for row in rows for r in row['References'].split()}
 
         def v(s):
             return float(s.rstrip('V').replace('k', '')) * (1000 if 'k' in s else 1)
@@ -270,19 +270,19 @@ class UretimDosyalari(unittest.TestCase):
             if not ref.startswith('C'):
                 continue
             nets = {p.GetNetname() for p in f.Pads()}
-            self.assertTrue(volt[ref], ref + ' gerilim değeri yok')
+            self.assertTrue(volt[ref], ref + ' has no voltage rating')
             if 'VBAT3' in nets:
                 self.assertGreaterEqual(v(volt[ref]), 100, ref)
             if nets & {'VDD_5V_IN', '+5V_HIPOWER', '+5V_PERIPH'}:
                 self.assertGreaterEqual(v(volt[ref]), 10, ref)
 
-    def test_uretim_notlari_pakette(self):
+    def test_manufacturing_notes_in_package(self):
         with zipfile.ZipFile(os.path.join(FAB, 'tulpar_gerber.zip')) as z:
-            self.assertIn('URETIM_NOTLARI.md', z.namelist())
+            self.assertIn('MANUFACTURING_NOTES.md', z.namelist())
 
 
 class Model3D(unittest.TestCase):
-    def test_glb_gecerli(self):
+    def test_glb_valid(self):
         data = open(os.path.join(HW, '3d', 'tulpar.glb'), 'rb').read()
         self.assertEqual(data[:4], b'glTF')
         self.assertEqual(int.from_bytes(data[8:12], 'little'), len(data))
@@ -291,15 +291,15 @@ class Model3D(unittest.TestCase):
 class Firmware(unittest.TestCase):
     BIN = os.path.join(FW, 'bin')
 
-    def test_ozetler(self):
+    def test_checksums(self):
         for line in open(os.path.join(self.BIN, 'SHA256SUMS')):
             h, name = line.split()
             got = hashlib.sha256(open(os.path.join(self.BIN, name), 'rb').read()).hexdigest()
             self.assertEqual(got, h, name)
 
-    def test_apj_dosyalari(self):
-        # ArduPilot ROMFS dosyaları ham deflate ile gömer (Tools/ardupilotwaf/embed.py).
-        # Depodaki defaults.parm aynı ayarlarla sıkıştırılınca imajda birebir bulunmalı.
+    def test_apj_files(self):
+        # ArduPilot embeds ROMFS files with raw deflate (Tools/ardupilotwaf/embed.py).
+        # The repository defaults.parm, compressed with the same settings, must appear verbatim in the image.
         src = open(os.path.join(FW, 'defaults.parm'), 'rb').read()
         z = zlib.compressobj(level=9, method=zlib.DEFLATED, wbits=-15, memLevel=9)
         packed = z.compress(src) + z.flush()
@@ -310,11 +310,11 @@ class Firmware(unittest.TestCase):
             img = zlib.decompress(base64.b64decode(d['image']))
             self.assertEqual(len(img), d['image_size'], v)
             self.assertLessEqual(d['image_size'], d['flash_total'], v)
-            # Vektör tablosu: ilk kelime RAM'de yığın, ikincisi flash'ta reset vektörü
+            # Vector table: first word is the stack in RAM, second the reset vector in flash
             sp, reset = int.from_bytes(img[0:4], 'little'), int.from_bytes(img[4:8], 'little')
             self.assertTrue(0x20000000 <= sp < 0x24100000, hex(sp))
             self.assertTrue(0x08000000 <= reset < 0x08200000, hex(reset))
-            self.assertNotEqual(img.find(packed), -1, f'{v}: imajdaki defaults.parm depodakiyle aynı değil')
+            self.assertNotEqual(img.find(packed), -1, f'{v}: defaults.parm in the image differs from the repository')
 
     def test_bootloader(self):
         bl = open(os.path.join(self.BIN, 'TulparH7_bl.bin'), 'rb').read()

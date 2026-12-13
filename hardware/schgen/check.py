@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""TULPAR şematik denetleyicisi (KiCad 7 kicad-cli'de ERC olmadığı için).
+"""TULPAR schematic checker (KiCad 7 kicad-cli has no ERC).
 
-kicad-cli ile netlist dışa aktarır ve şunları denetler:
-  1. Tek uçlu (sarkan) ağlar: yalnızca NC işaretli pinlere izin verilir
-  2. power_in pini olan her ağın bir sürücüsü olmalı (power_out veya PWR_FLAG)
-  3. Bir ağda birden fazla itme-çekme çıkış olmamalı
-  4. Yalnızca girişlerden oluşan (sürülmeyen) ağlar
-  5. FMU pinleri hwdef.dat ile birebir aynı ağa bağlı olmalı
-Kullanım: python3 hardware/schgen/check.py
+Exports the netlist with kicad-cli and checks:
+  1. Single-ended (dangling) nets: allowed only on pins marked NC
+  2. Every net with a power_in pin needs a driver (power_out or PWR_FLAG)
+  3. No net may have more than one push-pull output
+  4. Nets made only of inputs (undriven)
+  5. FMU pins must be on exactly the nets defined in hwdef.dat
+Usage: python3 hardware/schgen/check.py
 """
 import json
 import os
@@ -28,7 +28,7 @@ def main():
                         os.path.join(KICAD, 'tulpar.kicad_sch')], capture_output=True, text=True)
     if r.returncode != 0 or 'error' in (r.stdout + r.stderr).lower():
         print(r.stdout, r.stderr)
-        sys.exit('netlist dışa aktarılamadı')
+        sys.exit('netlist export failed')
     root = ET.parse(xml_path).getroot()
     comps = {c.get('ref'): c for c in root.iter('comp')}
     nc = {tuple(x.split(':', 1)) for x in design['nc_pins']}
@@ -39,7 +39,7 @@ def main():
 
     nets = {}
     for net in root.iter('net'):
-        name = net.get('name').split('/')[-1]   # yerel ağlarda sayfa öneki
+        name = net.get('name').split('/')[-1]   # sheet prefix on local nets
         nodes = [(n.get('ref'), n.get('pin'), (n.get('pintype') or '').split('+')[0]) for n in net.iter('node')]
         nets[name] = nodes
         refs_real = [n for n in nodes if not n[0].startswith('#')]
@@ -47,17 +47,17 @@ def main():
         if len(refs_real) == 1:
             ref, pin, _ = refs_real[0]
             if (ref, pin) not in nc:
-                errors.append(f'sarkan ağ "{name}": yalnızca {ref}.{pin}')
+                errors.append(f'dangling net "{name}": only {ref}.{pin}')
             continue
         if types['power_in'] and not (types['power_out'] or name in flagged):
-            errors.append(f'"{name}": power_in pinleri var ama sürücü (power_out/PWR_FLAG) yok')
+            errors.append(f'"{name}": has power_in pins but no driver (power_out/PWR_FLAG)')
         if types['output'] + types['power_out'] > 1:
             outs = [f'{r}.{p}' for r, p, t in refs_real if t in drivers]
-            errors.append(f'"{name}": birden fazla çıkış: {", ".join(outs)}')
+            errors.append(f'"{name}": multiple outputs: {", ".join(outs)}')
         if types['input'] and not any(types[t] for t in sources) and name not in flagged:
-            warns.append(f'"{name}": yalnızca girişler, sürücü yok')
+            warns.append(f'"{name}": inputs only, no driver')
 
-    # hwdef tutarlılığı
+    # hwdef consistency
     fmu_ref = next(r for r, c in comps.items() if c.findtext('value') == 'STM32H753IIK6')
     pin_by_name = {}
     for lp in root.iter('libpart'):
@@ -74,23 +74,24 @@ def main():
         nums = pin_by_name.get(gpio) or pin_by_name.get(gpio + '_C')
         got = pin_net.get(nums[0]) if nums else None
         if got != expected:
-            errors.append(f'hwdef uyuşmazlığı: {gpio} beklenen "{expected}", şemada "{got}"')
+            errors.append(f'hwdef mismatch: {gpio} expected "{expected}", schematic has "{got}"')
         else:
             ok += 1
 
     n_nets = sum(1 for n in nets.values() if len([x for x in n if not x[0].startswith('#')]) > 1)
-    print(f'Bileşen: {len([c for c in comps if not c.startswith("#")])}, bağlı ağ: {n_nets}, '
-          f'NC pin: {len(nc)}, hwdef pin eşleşmesi: {ok}/{len(design["fmu_expected"])}')
+    print(f'Parts: {len([c for c in comps if not c.startswith("#")])}, connected nets: {n_nets}, '
+          f'NC pins: {len(nc)}, hwdef pin matches: {ok}/{len(design["fmu_expected"])}')
     for w in warns:
-        print('UYARI :', w)
+        print('WARNING:', w)
     for e in errors:
-        print('HATA  :', e)
-    print('Doğrulanması gereken özel semboller:')
+        print('ERROR  :', e)
+    if design['verify']:
+        print('Custom symbols still to be verified:')
     for v in design['verify']:
         print(f'  - {v["part"]}: {v["note"]}')
     if errors:
-        sys.exit(f'{len(errors)} hata')
-    print('TAMAM: elektriksel denetim hatasız.')
+        sys.exit(f'{len(errors)} errors')
+    print('OK: electrical check passed.')
 
 
 if __name__ == '__main__':

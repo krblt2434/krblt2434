@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""TULPAR H7 3D görünüm üretici.
+"""TULPAR H7 3D view generator.
 
-1. kicad-cli ile bileşen modelleri dahil STEP dışa aktarır.
-2. STEP'i OpenCascade ile GLB'ye çevirir (step2glb.py, OCC_PYTHON yorumlayıcısı).
-3. Üst/alt yüzey için bakır + lehim maskesi + serigrafi dokusu üretir
-   (STEP'te yol/bakır yoktur; doku kartın üstüne kaplanır).
+1. Exports STEP including component models with kicad-cli.
+2. Converts the STEP to GLB with OpenCascade (step2glb.py, OCC_PYTHON interpreter).
+3. Generates a copper + solder mask + silkscreen texture for the top/bottom side
+   (the STEP has no tracks/copper; the texture is laid over the board).
 
-Çıktılar: hardware/3d/tulpar.glb, top.png, bottom.png
-    OCC_PYTHON=/yol/venv/bin/python python3 make_3d.py
+Outputs: hardware/3d/tulpar.glb, top.png, bottom.png
+    OCC_PYTHON=/path/venv/bin/python python3 make_3d.py
 """
 import os
 import subprocess
@@ -21,12 +21,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KICAD = os.path.join(HERE, '..', 'kicad')
 OUT = os.path.join(HERE, '..', '3d')
 PCB = os.path.join(KICAD, 'tulpar.kicad_pcb')
-DPI = 400                       # ~0.064 mm/piksel
+DPI = 400                       # ~0.064 mm/pixel
 
-MASK = np.array([18, 74, 44])       # koyu yeşil lehim maskesi
-MASK_CU = np.array([38, 112, 66])   # maske altındaki bakır
-GOLD = np.array([214, 172, 92])     # ENIG açık bakır
-FR4 = np.array([176, 160, 112])     # maske açıklığı, bakırsız
+MASK = np.array([18, 74, 44])       # dark green solder mask
+MASK_CU = np.array([38, 112, 66])   # copper under mask
+GOLD = np.array([214, 172, 92])     # exposed ENIG copper
+FR4 = np.array([176, 160, 112])     # mask opening, no copper
 SILK = np.array([240, 240, 235])
 HOLE = np.array([12, 12, 12])
 
@@ -41,7 +41,7 @@ def layer_png(tmp, layers, name, mirror=False):
     subprocess.run(['pdftoppm', '-r', str(DPI), '-gray', '-png', '-singlefile',
                     pdf, os.path.join(tmp, name)], check=True)
     a = np.asarray(Image.open(os.path.join(tmp, name + '.png')).convert('L'))
-    return a < 128                    # True = çizilmiş
+    return a < 128                    # True = drawn
 
 
 def side_texture(tmp, s, mirror):
@@ -50,7 +50,7 @@ def side_texture(tmp, s, mirror):
     y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
     crop = lambda a: a[y0:y1 + 1, x0:x1 + 1]
     cu = crop(layer_png(tmp, f'{s}.Cu', s + 'cu', mirror))
-    # delikler: bakırla birlikte gerçek delik şekliyle çizilir; içleri beyaz kalır
+    # holes: drawn with copper in their real shape; their inside stays white
     opening = crop(layer_png(tmp, f'{s}.Mask', s + 'mask', mirror))
     silk = crop(layer_png(tmp, f'{s}.SilkS', s + 'silk', mirror))
     img = np.empty(cu.shape + (3,), np.uint8)
@@ -74,7 +74,7 @@ def main():
             subprocess.run([occ, os.path.join(HERE, 'step2glb.py'), step,
                             os.path.join(OUT, 'tulpar.glb'), '0.05'], check=True)
         else:
-            print('OCC_PYTHON yok: GLB atlandı', file=sys.stderr)
+            print('no OCC_PYTHON: GLB skipped', file=sys.stderr)
         for s, mirror, fn in (('F', False, 'top.png'), ('B', True, 'bottom.png')):
             im = side_texture(tmp, s, mirror)
             im.save(os.path.join(OUT, fn), optimize=True)

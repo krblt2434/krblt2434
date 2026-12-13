@@ -1,5 +1,5 @@
 (footprint "Bosch_LGA-16_4.5x3mm_P0.5mm_ClockwisePinNumbering" (version 20221018) (generator tulpar_pcbgen) (layer "F.Cu")
-  (descr "Bosch LGA-16 4.5x3 mm (BMI088), KiCad resmi kütüphanesindeki LayoutBorder7x1y ile aynı")
+  (descr "Bosch LGA-16 4.5x3 mm (BMI088), identical to LayoutBorder7x1y in the official KiCad library")
   (attr smd)
   (fp_text reference "REF**" (at 0 -2.50) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (fp_text value "Bosch_LGA-16_4.5x3mm_P0.5mm_ClockwisePinNumbering" (at 0 2.50) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))

@@ -1,5 +1,5 @@
 (footprint "Pulse_HX1188NL" (version 20221018) (generator tulpar_pcbgen) (layer "F.Cu")
-  (descr "Pulse HX1188NL 10/100 manyetik, PS-2005.001-G önerilen kara deseni")
+  (descr "Pulse HX1188NL 10/100 magnetics, PS-2005.001-G recommended land pattern")
   (attr smd)
   (fp_text reference "REF**" (at 0 -7.30) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (fp_text value "Pulse_HX1188NL" (at 0 7.30) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))

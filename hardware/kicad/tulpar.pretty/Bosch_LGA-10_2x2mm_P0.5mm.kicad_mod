@@ -1,5 +1,5 @@
 (footprint "Bosch_LGA-10_2x2mm_P0.5mm" (version 20221018) (generator tulpar_pcbgen) (layer "F.Cu")
-  (descr "Bosch LGA-10 2x2 mm (BMP581), BST-BMP581-DS004 şekil 30; gövde altı maskesiz, iz/via yok")
+  (descr "Bosch LGA-10 2x2 mm (BMP581), BST-BMP581-DS004 figure 30; no mask, tracks or vias under the body")
   (attr smd allow_soldermask_bridges)
   (fp_text reference "REF**" (at 0 -2.00) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))
   (fp_text value "Bosch_LGA-10_2x2mm_P0.5mm" (at 0 2.00) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))

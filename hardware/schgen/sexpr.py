@@ -1,4 +1,4 @@
-"""KiCad 7 sembol kütüphanesi okuma ve S-ifadesi yardımcıları."""
+"""KiCad 7 symbol library reading and S-expression helpers."""
 import re
 import uuid as _uuid
 
@@ -8,7 +8,7 @@ _NS = _uuid.UUID('6c1b7f0e-3d5a-4a8e-9f8a-2b7d1e0c9a11')
 
 
 def uid(*parts):
-    """Deterministik UUID: aynı girdi her üretimde aynı UUID'yi verir (temiz git diff)."""
+    """Deterministic UUID: the same input always gives the same UUID (clean git diffs)."""
     return str(_uuid.uuid5(_NS, '/'.join(str(p) for p in parts)))
 
 
@@ -24,7 +24,7 @@ def fmt(v):
 
 
 def _block_at(text, i):
-    """text[i] '(' ise eşleşen parantez bloğunu döndürür (stringleri atlayarak)."""
+    """If text[i] is '(', returns the matching parenthesised block (skipping strings)."""
     d = 0
     j = i
     in_str = False
@@ -45,7 +45,7 @@ def _block_at(text, i):
             if d == 0:
                 return text[i:j + 1]
         j += 1
-    raise ValueError('eşleşmeyen parantez')
+    raise ValueError('unbalanced parenthesis')
 
 
 _lib_cache = {}
@@ -65,7 +65,7 @@ def extract_symbol(text, name):
 
 
 def _props(block):
-    """Üst seviye property bloklarını {isim: blok} olarak döndürür."""
+    """Returns the top-level property blocks as {name: block}."""
     out = {}
     for m in re.finditer(r'\(property "([^"]*)"', block):
         out[m.group(1)] = _block_at(block, m.start())
@@ -73,8 +73,8 @@ def _props(block):
 
 
 def flatten(lib, name, text=None):
-    """extends kullanan sembolü ebeveyniyle birleştirip bağımsız blok döndürür.
-    Dönen blok sembol adı olarak `name` kullanır (kütüphane öneki yok)."""
+    """Merges a symbol that uses `extends` with its parent into a standalone block.
+    The returned block uses `name` as the symbol name (no library prefix)."""
     text = text if text is not None else _lib_text(lib)
     blk = extract_symbol(text, name)
     m = re.search(r'\(extends "([^"]+)"\)', blk)
@@ -82,10 +82,10 @@ def flatten(lib, name, text=None):
         return blk
     parent = m.group(1)
     pblk = flatten(lib, parent, text)
-    # alt sembol adlarını yeniden adlandır
+    # rename the sub-symbols
     pblk = pblk.replace(f'(symbol {q(parent)}', f'(symbol {q(name)}', 1)
     pblk = pblk.replace(f'(symbol "{parent}_', f'(symbol "{name}_')
-    # türetilmiş sembolün property değerleri ebeveyninkileri ezer
+    # property values of the derived symbol override the parent's
     dprops = _props(blk)
     pprops = _props(pblk)
     for k, v in dprops.items():
@@ -114,7 +114,7 @@ def prop_value(block, prop):
 
 
 def library_symbol(lib_id, custom_text=None):
-    """'Lib:Name' için şemaya gömülecek bloğu ve pinlerini döndürür."""
+    """Returns the block to embed in the schematic and its pins for 'Lib:Name'."""
     lib, name = lib_id.split(':', 1)
     if custom_text is not None and lib == 'tulpar':
         blk = flatten(lib, name, custom_text)

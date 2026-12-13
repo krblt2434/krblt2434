@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Yol çizimi görselleri: sinyal katmanlarının renkli SVG'si -> PNG (Chromium ile).
-#   copper_png.sh <çıktı klasörü>
+# Routing images: coloured SVG of the signal layers -> PNG (via Chromium).
+#   copper_png.sh <output folder>
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PCB="$HERE/../kicad/tulpar.kicad_pcb"
 OUT="${1:-$HERE/../../docs/img}"; mkdir -p "$OUT"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-# Yol görünümü için dış katman GND dökümleri olmayan geçici kopya
+# Temporary copy without the outer-layer GND pours, for the routing view
 python3 - "$PCB" "$TMP/nozone.kicad_pcb" <<'PY' 2>/dev/null
 import sys, pcbnew
 b = pcbnew.LoadBoard(sys.argv[1])
@@ -25,7 +25,7 @@ const [tmp, out] = process.argv.slice(2);
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 2000, height: 1500 }, deviceScaleFactor: 1 });
-  for (const [src, dst] of [['signal.svg', 'tulpar_yollar.png'], ['top.svg', 'tulpar_ust_bakir.png']]) {
+  for (const [src, dst] of [['signal.svg', 'tulpar_routing.png'], ['top.svg', 'tulpar_top_copper.png']]) {
     const svg = fs.readFileSync(path.join(tmp, src), 'utf8');
     await p.setContent(`<html><body style="margin:0;background:#101418">
       <div style="width:2000px">${svg}</div></body></html>`);
@@ -33,7 +33,7 @@ const [tmp, out] = process.argv.slice(2);
       s.setAttribute('width', '2000'); s.removeAttribute('height'); });
     const el = await p.$('svg');
     await el.screenshot({ path: path.join(out, dst) });
-    console.log('yazıldı', dst);
+    console.log('written', dst);
   }
   await b.close();
 })();

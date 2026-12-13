@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# TULPAR H7 hwdef dosyalarini ArduPilot'un kendi hwdef islemcisiyle dogrular.
-# Kullanim: tools/validate_hwdef.sh [ardupilot_dizini]
-# Dizin verilmezse ArduPilot'un gerekli kismi gecici bir dizine (sparse) klonlanir.
+# Validates the TULPAR H7 hwdef files with ArduPilot's own hwdef processor.
+# Usage: tools/validate_hwdef.sh [ardupilot_dir]
+# Without a directory, the required part of ArduPilot is cloned (sparse) into a temp dir.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BOARD_DIR="$ROOT/firmware/ardupilot/TulparH7"
@@ -15,12 +15,12 @@ if [ -z "$AP" ]; then
 fi
 SCRIPT="$AP/libraries/AP_HAL_ChibiOS/hwdef/scripts/chibios_hwdef.py"
 OUT="$(mktemp -d)"; mkdir -p "$OUT/fw" "$OUT/bl"
-# Gercek derlemede bootloader ikilisi gomulur; yalnizca dogrulama icin yer tutucu
+# A real build embeds the bootloader binary; placeholder for validation only
 BL="$AP/Tools/bootloaders/TulparH7_bl.bin"
-if [ ! -f "$BL" ]; then mkdir -p "$(dirname "$BL")"; : > "$BL"; echo "(not: $BL yer tutucu olarak olusturuldu)"; fi
+if [ ! -f "$BL" ]; then mkdir -p "$(dirname "$BL")"; : > "$BL"; echo "(note: $BL created as a placeholder)"; fi
 echo "== Bootloader hwdef =="
 python3 "$SCRIPT" --quiet --bootloader -D "$OUT/bl" "$BOARD_DIR/hwdef-bl.dat"
-echo "== Uygulama (firmware) hwdef =="
+echo "== Application (firmware) hwdef =="
 python3 "$SCRIPT" --quiet -D "$OUT/fw" --params "$BOARD_DIR/defaults.parm" "$BOARD_DIR/hwdef.dat"
-echo "Uretilen basliklar: $OUT/fw/hwdef.h  $OUT/bl/hwdef.h"
-echo "TAMAM: her iki hwdef dosyasi da hatasiz islendi."
+echo "Generated headers: $OUT/fw/hwdef.h  $OUT/bl/hwdef.h"
+echo "OK: both hwdef files processed without errors."
