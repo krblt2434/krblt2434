@@ -4,7 +4,7 @@ Freerouting'e verilecek Specctra DSN dosyasını yazar.
 
 Otomatik yol bulucu yoğun BGA'dan çıkışta zorlanır. Bu betik, en dış halka
 dışındaki her pede ve tüm GND/3V3 pedlerine, dört ped arasındaki boşluğa
-0,4/0,2 mm bir via ile kısa bir çapraz iz koyar. Via yönü pedin bulunduğu
+0,3/0,15 mm bir via ile kısa bir çapraz iz koyar. Via yönü pedin bulunduğu
 çeyreğe göre dışarı doğrudur. Çıkışlar kilitlenir; DSN'de "protect" olarak
 gider ve router bunları sökmez.
 
@@ -31,7 +31,8 @@ PCB = os.path.join(HERE, '..', 'kicad', 'tulpar.kicad_pcb')
 PRO = os.path.splitext(PCB)[0] + '.kicad_pro'
 MM = pcbnew.FromMM
 PITCH = 0.65
-VIA_D, VIA_DRILL = 0.4, 0.2
+VIA_D, VIA_DRILL = 0.3, 0.15     # 0,65 mm adımda via çiftleri arasından 0,1 mm iz geçebilsin
+RING_MIN = int(os.environ.get('TULPAR_FANOUT_RING', '2'))   # bu halkadan içerisi via ile çıkar
 POWER = ('GND', '+3V3_FMU', '+3V3_FMU_A')
 
 
@@ -160,8 +161,8 @@ def main(dsn):
             continue
         ix, iy = xs.index(p.GetPosition().x), ys.index(p.GetPosition().y)
         ring = min(ix, iy, n - 1 - ix, n - 1 - iy)
-        if ring < 1 and net not in POWER:
-            continue                      # yalnızca en dış halka üst katmandan çıkar
+        if ring < RING_MIN and net not in POWER:
+            continue                      # dış halkalar üst katmandan çıkar
         dx = -half if ix < mid else half
         dy = -half if iy < mid else half
         pos = p.GetPosition()

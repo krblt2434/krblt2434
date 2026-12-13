@@ -31,7 +31,7 @@ def _remove(board, item):
 MM = pcbnew.FromMM
 G = 0.05                 # ızgara (mm); arama yalnızca ilgili pencerede
 SAFE = 0.015             # ızgara yuvarlaması için ek pay (mm)
-VIA_D, VIA_DRILL = 0.4, 0.2
+VIA_D, VIA_DRILL = 0.3, 0.15
 VIA_COST = 12            # bir via ≈ 1,2 mm iz maliyeti
 WIDTH = {'Guc': 0.15, 'Ray': 0.2}           # kalan Guc ağları algı hatları: düşük akım
 CLEAR = {'Guc': 0.15}
@@ -480,7 +480,7 @@ def cleanup_dangling(board):
     return removed
 
 
-def route(board, nets=None, log=None, max_rips=40):
+def route(board, nets=None, log=None, max_rips=12):
     log = [] if log is None else log
     queue = list(nets if nets is not None else unconnected_nets(board))
     rips = 0

@@ -349,9 +349,9 @@ def main():
     ds = board.GetDesignSettings()
     ds.m_MinClearance = MM(0.1)
     ds.m_TrackMinWidth = MM(0.1)
-    ds.m_ViasMinSize = MM(0.4)
-    ds.m_MinThroughDrill = MM(0.2)
-    ds.m_ViasMinAnnularWidth = MM(0.1)
+    ds.m_ViasMinSize = MM(0.3)          # BGA çıkış viası 0,3/0,15 (6+ katman standart süreç)
+    ds.m_MinThroughDrill = MM(0.15)
+    ds.m_ViasMinAnnularWidth = MM(0.075)
     ds.m_HoleClearance = MM(0.15)   # USB-C (J2) kütüphane ayak izi 0,194 mm
     ds.m_HoleToHoleMin = MM(0.25)
     ds.m_CopperEdgeClearance = MM(0.3)
