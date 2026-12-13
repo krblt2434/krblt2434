@@ -6,6 +6,7 @@ KiCad 7'nin pcbnew.ImportSpecctraSES() fonksiyonu yalnızca açık bir PCB edit�
 çerçevesiyle çalıştığından SES burada doğrudan ayrıştırılır.
 
     python3 finish_pcb.py tulpar.ses
+    python3 finish_pcb.py -          # SES okumadan, karttaki yollarla son adımlar
 """
 import os
 import re
@@ -242,9 +243,15 @@ def main(ses):
     old_zones = [z for z in board.Zones()
                  if z.GetLayer() in (pcbnew.F_Cu, pcbnew.B_Cu) and not z.GetIsRuleArea()]
     old_tracks = [t for t in board.Tracks() if not t.IsLocked()]   # kilitliler kalır
+    if ses == '-':                               # mevcut yollar korunur, yalnızca son adımlar
+        old_tracks = []
     for item in old_zones + old_tracks:
         _remove(board, item)
-    st = import_ses(board, ses)
+    if ses == '-':
+        st = {'tracks': sum(1 for t in board.Tracks() if t.GetClass() != 'PCB_VIA'),
+              'vias': sum(1 for t in board.Tracks() if t.GetClass() == 'PCB_VIA')}
+    else:
+        st = import_ses(board, ses)
     import maze_route                            # router'ın bıraktığı son bağlantılar
     for line in maze_route.route(board):
         print('tamamlama:', line)
